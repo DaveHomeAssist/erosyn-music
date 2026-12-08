@@ -153,6 +153,19 @@
       --ease-exit: cubic-bezier(.4, 0, 1, 1);
     }
 
+    /* PALETTE v02 — softer reds, same six tokens as v01.
+       Switch: add data-palette="v02" to <html>. It is OFF: no page sets it, so the live site stays on v01.
+       TODO(v02): every value below is a copy of v01 until Connor locks v02. Replace the hex values only;
+       keep the token names so the theme blocks below keep working. tests/audit.mjs checks both. */
+    :root[data-palette="v02"] {
+      --void-black: #050505; /* TODO(v02) */
+      --signal-red: #ff1b1b; /* TODO(v02) */
+      --bloodline-red: #9e0018; /* TODO(v02) */
+      --bone-white: #f4efe7; /* TODO(v02) */
+      --static-gray: #8a8a8a; /* TODO(v02) */
+      --warning-amber: #ff9b2f; /* TODO(v02) */
+    }
+
     @font-face {
       font-family: Inter;
       font-style: normal;
