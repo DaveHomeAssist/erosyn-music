@@ -22,6 +22,7 @@ const pages = [
   'music/scorcher/index.html',
   'press/index.html',
   '404.html',
+  'stage/index.html',
 ];
 const hashes = [];
 for (const name of pages) {
@@ -150,9 +151,18 @@ for (const name of brandNames) {
     assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
   }
 }
-for (const name of [...live, 'erosyn/05-live-visuals/stage-screens/stage-loop.html']) {
+for (const name of [...live, 'stage/index.html']) {
   const html = await readFile(name, 'utf8').catch(() => '');
   assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
 }
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off');
+// Stage loop: unlisted. noindex in the page and the header, no sitemap entry, no inline script, no links from the site.
+const stage = await readFile('stage/index.html', 'utf8');
+assert.match(stage, /name="robots" content="noindex, nofollow"/);
+assert.match(stage, /<script defer src="\/js\/stage-loop\.js"><\/script>/);
+assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/stage/'), false, 'stage loop stays out of the sitemap');
+const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)');
+assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
+for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);
+
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted');
