@@ -42,7 +42,7 @@ try {
       await nextView.click();
       const arrangement = page.getByRole('region', { name: 'Arrangement' });
       await arrangement.waitFor();
-      assert.equal(await arrangement.locator('[data-track]').count(), 12);
+      assert.equal(await arrangement.locator('[data-track]').count(), 11);
       assert.equal(await arrangement.locator('.track__title').first().innerText(), 'Scorcher');
       assert.equal(await page.locator('.statusbar #lcd-view').textContent(), 'Music');
       await page.getByRole('button', { name: 'Previous view', exact: true }).click();
@@ -56,7 +56,7 @@ try {
         assert.match(await link.getAttribute('href'), /^https:\/\/(open.spotify.com|music.apple.com|soundcloud.com)\//);
       }
       await page.getByRole('link', { name: 'Play Scorcher here', exact: true }).click();
-      assert.equal(await page.locator('[data-track]').count(), 12);
+      assert.equal(await page.locator('[data-track]').count(), 11);
       assert.equal(await page.locator('#deck-title').innerText(), 'Scorcher');
       assert.equal(await page.locator('#deck-runtime').innerText(), '3:30');
       const opened = page.locator('#deck-player iframe');

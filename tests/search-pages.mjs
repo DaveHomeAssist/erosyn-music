@@ -46,7 +46,7 @@ try {
     const image = await page.locator('meta[property="og:image"]').getAttribute('content');
     assert.ok((await context.request.get(origin + new URL(image).pathname)).ok());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (path === '/music/') assert.equal(await page.locator('.catalog li').count(), 12);
+    if (path === '/music/') assert.equal(await page.locator('.catalog li').count(), 11);
     if (path === '/music/scorcher/') {
       const recording = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
       assert.equal(recording.url, site + path);

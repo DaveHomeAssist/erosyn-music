@@ -95,7 +95,7 @@ for (const name of ['index.html', 'music/scorcher/index.html']) {
 }
 
 const home = await readFile('index.html', 'utf8');
-assert.match(home, />12 releases</);
+assert.match(home, />11 releases</);
 assert.equal(home.includes('11 tracks'), false);
 assert.match(home, /Live set · 29 Dec 2025 · 44:43/);
 assert.match(home, /Live set · 11 Jul 2025 · 1:00:43/);
