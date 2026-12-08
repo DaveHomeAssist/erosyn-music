@@ -131,9 +131,25 @@ try {
     await page.locator('#playBtn').click();
     await collect();
 
+    // Stage screen loop: runs under the same policy, fits the viewport without page scroll.
+    await page.goto(`${origin}/stage/`);
+    await page.waitForFunction(() => window.erosynStage);
+    await page.evaluate(() => window.erosynStage.seek(window.erosynStage.PHASES.idle.start + 500));
+    const stageFit = await page.evaluate(() => {
+      const box = document.getElementById('stage').getBoundingClientRect();
+      return { scroll: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+        inside: box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1,
+        ratio: Math.abs(box.width / box.height - 16 / 9) < .01,
+        wordmark: Number(getComputedStyle(document.getElementById('wordmark')).opacity) };
+    });
+    assert.deepEqual(stageFit, { scroll: true, inside: true, ratio: true, wordmark: 1 }, 'stage loop fits 16:9 inside the viewport and locks the wordmark');
+    await page.keyboard.press('t');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await collect();
+
     assert.deepEqual(violations, [], 'no CSP violations');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide and rhythm machine run with zero CSP violations`);
+    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide, rhythm machine and stage loop run with zero CSP violations`);
     await context.close();
   }
 } finally {
