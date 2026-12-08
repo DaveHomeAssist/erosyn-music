@@ -131,4 +131,28 @@ assert.ok(touch.length < 30000, 'apple touch icon stays small');
 const ico = await readFile('favicon.ico');
 assert.ok(ico.length > 100 && ico.length < 20000);
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404');
+// Palette v02 layer: same token names as v01, switch off everywhere, unlocked values marked TODO.
+const homeCss = await readFile('index.html', 'utf8');
+const tokenBlock = (selector) => {
+  const start = homeCss.indexOf(`${selector} {`);
+  assert.ok(start > -1, `${selector} block exists`);
+  const body = homeCss.slice(start, homeCss.indexOf('}', start));
+  return Object.fromEntries([...body.matchAll(/(--[a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+};
+const v01 = tokenBlock(':root');
+const brandNames = ['--void-black', '--signal-red', '--bloodline-red', '--bone-white', '--static-gray', '--warning-amber'];
+const v02 = tokenBlock(':root[data-palette="v02"]');
+assert.deepEqual(Object.keys(v02).sort(), [...brandNames].sort(), 'v02 declares the same six brand tokens as v01');
+for (const name of brandNames) assert.ok(v01[name], `v01 declares ${name}`);
+const v02Body = homeCss.slice(homeCss.indexOf(':root[data-palette="v02"] {'));
+for (const name of brandNames) {
+  if (v02[name] === v01[name]) {
+    assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
+  }
+}
+for (const name of [...live, 'erosyn/05-live-visuals/stage-screens/stage-loop.html']) {
+  const html = await readFile(name, 'utf8').catch(() => '');
+  assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
+}
+
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off');

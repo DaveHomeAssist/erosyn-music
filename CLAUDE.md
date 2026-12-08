@@ -70,6 +70,11 @@ Then open http://localhost:8000.
 - New release cards should follow the existing click-to-play poster pattern; lazy-load any embedded iframes.
 - Style each page in its own `<style>` block. Do not add rules to the retired files under `css/`.
 
+## Palette v02 switch
+- `index.html` carries a `:root[data-palette="v02"]` block right after the v01 brand tokens: the same six names (`--void-black`, `--signal-red`, `--bloodline-red`, `--bone-white`, `--static-gray`, `--warning-amber`), so every theme token that reads them follows. The switch is `data-palette="v02"` on `<html>`; it is OFF and no page sets it.
+- v02 is not locked. Every value is a copy of v01 marked `/* TODO(v02) */`. When Connor locks v02, replace the hex values, drop the TODO marks, check contrast in both themes, then turn the switch on. `tests/audit.mjs` fails if the names drift from v01, if a copied value loses its TODO mark, or if any live page turns the switch on.
+- The brand pack file `erosyn/06-web-digital/erosyn-css-tokens.css` stays v01; add a v02 file to the pack (and rebuild the release ZIP) only after the lock.
+
 ## Erosyn homepage (`index.html`): device memory and feedback
 - **Device memory is a hint, never a requirement.** Keys: `erosyn:v1` (localStorage: `lastVisit` as a day only, `lastView`, `lastTrack` as a SoundCloud slug, `knownTracks`, and `contact` only when the visitor ticks "Remember me"), `erosyn:draft` (sessionStorage: the unsent message, cleared when the tab closes), and the existing `erosyn-theme`. Go through `readJSON` / `writeJSON` / `remember()`, which swallow storage errors. Data older than 180 days is ignored. "Clear saved data" in Contact removes all three keys and stops saving for the rest of the visit. Preferences stay local. The contact form prepares a mailto draft to Dave-confirmed `erosynmusic@gmail.com` and offers a copy fallback. It never claims delivery or sends in the background. The existing legacy Notion intake is not used by this homepage.
 - **Predictions never cause a network request.** The saved track is preselected, never autoplayed; SoundCloud still loads only on Play. The Home resume chip links; it never redirects. "New" means a track slug that wasn't in `knownTracks` on the previous visit, so a first visit marks nothing.
