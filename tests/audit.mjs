@@ -95,7 +95,7 @@ for (const name of ['index.html', 'music/scorcher/index.html']) {
 }
 
 const home = await readFile('index.html', 'utf8');
-assert.match(home, />11 releases</);
+assert.match(home, />12 releases</);
 assert.equal(home.includes('11 tracks'), false);
 assert.match(home, /Live set · 29 Dec 2025 · 44:43/);
 assert.match(home, /Live set · 11 Jul 2025 · 1:00:43/);
@@ -131,4 +131,12 @@ assert.ok(touch.length < 30000, 'apple touch icon stays small');
 const ico = await readFile('favicon.ico');
 assert.ok(ico.length > 100 && ico.length < 20000);
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404');
+// Ship gate for A Fairly Odd VIP: the card carries SLOT: values until the track is
+// live on SoundCloud. Fill them with tools/fill-fairly-odd-vip.py; this stays red until then.
+for (const name of ['index.html', 'music/index.html']) {
+  const html = await readFile(name, 'utf8');
+  assert.equal(html.includes('SLOT:'), false, `${name} still has unfilled A Fairly Odd VIP slots (run tools/fill-fairly-odd-vip.py)`);
+}
+assert.ok((await readFile('erosyn/web/releases/a-fairly-odd-vip.jpg').catch(() => null)), 'A Fairly Odd VIP cover is missing (run tools/fill-fairly-odd-vip.py)');
+
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, release slots');
