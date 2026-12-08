@@ -32,6 +32,13 @@ Same pattern as `new-bethlehem-editor`. Connor edits in the private repo **DaveH
 - The static HTML in those hooks is the fallback and what search engines see; refresh it by hand occasionally from the published JSON. The search landing pages and press sheet are not driven by the editor.
 - The editor's preview workflow checks out this repo's templates at a pinned commit; bump that pin in `erosyn-editor/.github/workflows/preview.yml` when the homepage markup around the hooks changes.
 
+## Release pages
+- Each release beyond Scorcher is a record in `data/releases/<slug>.json` (repository only, kept off the site by `.vercelignore`). `status` is `staged` (no page, sitemap entry, route or catalog link), `presave` (future date, real pre-save link, page says "Out <date>") or `live` (date on or before today, duration, at least one real streaming link). `tools/release_data.py` refuses placeholders, wrong hosts and anything left in `todo`.
+- `python3 tools/fill-release.py <slug> --status presave|live ...` fills a record, builds the cover derivatives and a 1200x630 social card, and runs `tools/build-release-pages.py` (page at `/music/<slug>/`, sitemap entry, Vercel routes) and `tools/build-search-pages.py`. Nothing is written if validation fails. Adding the homepage release card is still a manual step.
+- `python3 tools/build-release-pages.py --preview <slug>` renders a noindex draft under `.preview/` (ignored by Git and Vercel) for review while a record is staged. `tests/search-pages.mjs` runs both builders with `--check` and confirms staged releases are not served.
+- Scorcher stays built from `erosyn/02-press-kit/press-copy.json`; all landing pages share `tools/site_template.py`.
+- Staged now: `dance-remaster` (see its `todo` list).
+
 ## Press sheet
 The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF and Markdown bio with `tools/build-press-sheet.py`; render the PDF to its matching PNG. Update the existing release ZIP when changing pack assets.
 

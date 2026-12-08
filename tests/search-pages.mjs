@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -25,13 +26,46 @@ const pages = [
   ['/music/scorcher/', 'Scorcher'],
   ['/press/', 'Erosyn press kit'],
 ];
+
+// Release pages come from data/releases/*.json through tools/build-release-pages.py.
+for (const tool of ['tools/build-search-pages.py', 'tools/build-release-pages.py']) {
+  const run = spawnSync('python3', [tool, '--check'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, `${tool} --check: ${run.stdout}${run.stderr}`);
+}
+const gate = spawnSync('python3', ['-c', `
+import sys; sys.path.insert(0, 'tools')
+from release_data import validate
+base = dict(slug='x', status='live', title='X', eyebrow='Single', genre='Dubstep', summary='S.', description='D.',
+            coverAlt='X cover', releaseDate='2026-11-05', duration='3:30', cover='erosyn/web/releases/scorcher.jpg', todo=[])
+ok = dict(base, links=dict(spotify='https://open.spotify.com/track/6bCqCFf0fjrOiBsiZHSq1j'))
+assert validate(ok) == [], validate(ok)
+for bad in [dict(base, links=dict(spotify='https://example.com/x')),
+            dict(base, links=dict(spotify='https://open.spotify.com/track/SLOT:id')),
+            dict(base, links=dict(soundcloud='https://soundcloud.evil.com/x')),
+            dict(base, links={}),
+            dict(ok, todo=['date']),
+            dict(ok, releaseDate='2999-01-01'),
+            dict(ok, status='presave', releaseDate='2999-01-01'),
+            dict(ok, status='presave', releaseDate='2999-01-01', links=dict(presave='https://example.com/p'))]:
+    assert validate(bad), bad
+print('ok')
+`], { encoding: 'utf8' });
+assert.equal(gate.stdout.trim(), 'ok', gate.stderr);
+const releases = await Promise.all((await readdir('data/releases')).filter((name) => name.endsWith('.json'))
+  .map(async (name) => JSON.parse(await readFile(`data/releases/${name}`, 'utf8'))));
+for (const release of releases.filter((r) => r.status === 'presave' || r.status === 'live')) {
+  pages.push([`/music/${release.slug}/`, release.title]);
+}
+const staged = releases.filter((r) => r.status === 'staged').map((r) => `/music/${r.slug}/`);
+console.log('PASS release records validate; fake, placeholder and wrong-host links are refused');
+
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const home = await page.goto(origin);
   assert.equal(home.status(), 200);
-  for (const [path] of pages) assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  for (const [path] of pages.slice(0, 3)) assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
   const sitemap = await (await context.request.get(origin + '/sitemap.xml')).text();
   const titles = new Set();
   for (const [path, heading] of pages) {
@@ -61,6 +95,13 @@ try {
     console.log(`PASS ${path} loads without JavaScript with self-canonical and sitemap entry`);
   }
   assert.equal(titles.size, pages.length);
+  for (const path of staged) {
+    assert.equal(sitemap.includes(site + path), false, `${path} is staged but in sitemap.xml`);
+    assert.equal((await context.request.get(origin + path)).status(), 404, `${path} is staged but served`);
+    await page.goto(origin + '/music/');
+    assert.equal(await page.locator(`a[href="${path}"]`).count(), 0);
+    console.log(`PASS ${path} is staged: no page, no sitemap entry, no catalog link`);
+  }
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

@@ -1,0 +1,31 @@
+{
+  "slug": "dance-remaster",
+  "status": "staged",
+  "title": "Dance (Remaster)",
+  "catalogTitle": "Dance (Remaster)",
+  "eyebrow": "Dubstep single",
+  "genre": "Dubstep",
+  "releaseDate": null,
+  "releaseTime": null,
+  "timeZone": null,
+  "duration": null,
+  "summary": "A remaster of Dance, the November 2025 Erosyn dubstep single.",
+  "description": "Listen to the Dance remaster from Miami bass producer Erosyn on Spotify, Apple Music and SoundCloud.",
+  "cover": null,
+  "coverAlt": "Dance remaster single cover",
+  "links": {
+    "presave": null,
+    "spotify": null,
+    "appleMusic": null,
+    "soundcloud": null
+  },
+  "todo": [
+    "Release date, time and time zone from Connor",
+    "Final title as it appears in DistroKid (assumed Dance (Remaster))",
+    "Cover art at 3000 x 3000 px with the title set by hand, after palette v02 is locked",
+    "Pre-save link from DistroKid HyperFollow once the upload is accepted",
+    "Spotify, Apple Music and SoundCloud links on release day",
+    "Runtime of the remastered track",
+    "Connor's approval of the summary line"
+  ]
+}
