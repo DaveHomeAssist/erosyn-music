@@ -66,6 +66,16 @@
       "source": "/brand.html",
       "destination": "/erosyn/brand.html",
       "permanent": true
+    },
+    {
+      "source": "/stage",
+      "destination": "/stage/",
+      "permanent": true
+    },
+    {
+      "source": "/stage/index.html",
+      "destination": "/stage/",
+      "permanent": true
     }
   ],
   "headers": [
@@ -110,6 +120,15 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/stage/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -124,6 +143,10 @@
     {
       "source": "/press/",
       "destination": "/press/index.html"
+    },
+    {
+      "source": "/stage/",
+      "destination": "/stage/index.html"
     }
   ]
 }

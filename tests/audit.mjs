@@ -22,6 +22,7 @@ const pages = [
   'music/scorcher/index.html',
   'press/index.html',
   '404.html',
+  'stage/index.html',
 ];
 const hashes = [];
 for (const name of pages) {
@@ -138,5 +139,37 @@ for (const name of ['index.html', 'music/index.html']) {
   assert.equal(html.includes('SLOT:'), false, `${name} still has unfilled A Fairly Odd VIP slots (run tools/fill-fairly-odd-vip.py)`);
 }
 assert.ok((await readFile('erosyn/web/releases/a-fairly-odd-vip.jpg').catch(() => null)), 'A Fairly Odd VIP cover is missing (run tools/fill-fairly-odd-vip.py)');
+// Palette v02 layer: same token names as v01, switch off everywhere, unlocked values marked TODO.
+const homeCss = await readFile('index.html', 'utf8');
+const tokenBlock = (selector) => {
+  const start = homeCss.indexOf(`${selector} {`);
+  assert.ok(start > -1, `${selector} block exists`);
+  const body = homeCss.slice(start, homeCss.indexOf('}', start));
+  return Object.fromEntries([...body.matchAll(/(--[a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+};
+const v01 = tokenBlock(':root');
+const brandNames = ['--void-black', '--signal-red', '--bloodline-red', '--bone-white', '--static-gray', '--warning-amber'];
+const v02 = tokenBlock(':root[data-palette="v02"]');
+assert.deepEqual(Object.keys(v02).sort(), [...brandNames].sort(), 'v02 declares the same six brand tokens as v01');
+for (const name of brandNames) assert.ok(v01[name], `v01 declares ${name}`);
+const v02Body = homeCss.slice(homeCss.indexOf(':root[data-palette="v02"] {'));
+for (const name of brandNames) {
+  if (v02[name] === v01[name]) {
+    assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
+  }
+}
+for (const name of [...live, 'stage/index.html']) {
+  const html = await readFile(name, 'utf8').catch(() => '');
+  assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
+}
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, release slots');
+// Stage loop: unlisted. noindex in the page and the header, no sitemap entry, no inline script, no links from the site.
+const stage = await readFile('stage/index.html', 'utf8');
+assert.match(stage, /name="robots" content="noindex, nofollow"/);
+assert.match(stage, /<script defer src="\/js\/stage-loop\.js"><\/script>/);
+assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/stage/'), false, 'stage loop stays out of the sitemap');
+const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)');
+assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
+for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);
+
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted, release slots filled');

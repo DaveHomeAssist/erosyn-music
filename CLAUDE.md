@@ -26,11 +26,20 @@ Production at `erosynmusic.com` is served by **Vercel** (Vercel GitHub integrati
 - `erosyn/index.html` — redirect stub only: sends `/erosyn/` to `/` and keeps the `#view`, so old deep links such as `/erosyn/#music` still work. Do not build here.
 - `erosyn/brand.html` — Erosyn brand system v01 guide. Standalone single file; asset paths resolve relative to the page (pack folders sit beside it). Pack Map folder cards link to the GitHub tree view because Vercel serves no directory listings. The Download ZIP button points to a GitHub Release asset (tag `erosyn-pack-v01`), not a file in the repo. When the pack changes, rebuild the zip from the committed tree (the site-only `index.html` and `web/` are excluded) with `git archive --format=zip -9 --prefix=artist-asset-pack/ -o erosyn-artist-asset-pack-v01.zip HEAD:erosyn -- ':!index.html' ':!web'`, then run `gh release upload erosyn-pack-v01 erosyn-artist-asset-pack-v01.zip --clobber`.
 
+- `stage/index.html` — stage screen loop, unlisted: `noindex` in the page and an `X-Robots-Tag` header, not in `sitemap.xml`, linked from no page. A 1920x1080 stage that scales to fit any screen, built on the E Motion System phases (trace, reveal, impact, lock, idle pulse, fade out) with the sigil and wordmark paths inlined from `erosyn/01-logos/svg/` and the warehouse redline still as a backdrop. Timing lives in `PHASES` in `js/stage-loop.js` (external, so no CSP hash); every layer runs on one looping clock, and `window.erosynStage.seek(ms)` scrubs it. Click or F for fullscreen, T for light/dark, Space to pause. The brand pack's GSAP `e-animation.html`, the planned glitch phase and audio sync are not in the repo yet; add the glitch as a new entry in `PHASES`. `tests/audit.mjs` checks it stays unlisted and `tests/security.mjs` runs it under the CSP and checks the fit.
+
 ## Connor's editor (Pages CMS)
 Same pattern as `new-bethlehem-editor`. Connor edits in the private repo **DaveHomeAssist/erosyn-editor** through Pages CMS (email invite, no GitHub account needed): Edit artist, Edit music, Edit shows. Saving refreshes a **Private preview** (text plus phone and desktop screenshots of this site rendered with the draft). Its **Publish to erosynmusic.com** button runs that repo's `publish.yml`, which deploys the reviewed `site.json` to `https://davehomeassist.github.io/erosyn-editor/site.json`.
 - `js/editor-content.js` fetches that JSON on page load and fills `[data-erosyn="tagline|location|bio|shows|shows-desc"]` and the featured release links `[data-erosyn-link]`. If the fetch fails, the page's own HTML stays. Shows split into Upcoming and Past by the visitor's date. The CSP `connect-src` allows only that one URL.
 - The static HTML in those hooks is the fallback and what search engines see; refresh it by hand occasionally from the published JSON. The search landing pages and press sheet are not driven by the editor.
 - The editor's preview workflow checks out this repo's templates at a pinned commit; bump that pin in `erosyn-editor/.github/workflows/preview.yml` when the homepage markup around the hooks changes.
+
+## Release pages
+- Each release beyond Scorcher is a record in `data/releases/<slug>.json` (repository only, kept off the site by `.vercelignore`). `status` is `staged` (no page, sitemap entry, route or catalog link), `presave` (future date, real pre-save link, page says "Out <date>") or `live` (date on or before today, duration, at least one real streaming link). `tools/release_data.py` refuses placeholders, wrong hosts and anything left in `todo`.
+- `python3 tools/fill-release.py <slug> --status presave|live ...` fills a record, builds the cover derivatives and a 1200x630 social card, and runs `tools/build-release-pages.py` (page at `/music/<slug>/`, sitemap entry, Vercel routes) and `tools/build-search-pages.py`. Nothing is written if validation fails. Adding the homepage release card is still a manual step.
+- `python3 tools/build-release-pages.py --preview <slug>` renders a noindex draft under `.preview/` (ignored by Git and Vercel) for review while a record is staged. `tests/search-pages.mjs` runs both builders with `--check` and confirms staged releases are not served.
+- Scorcher stays built from `erosyn/02-press-kit/press-copy.json`; all landing pages share `tools/site_template.py`.
+- Staged now: `dance-remaster` (see its `todo` list).
 
 ## Press sheet
 The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF and Markdown bio with `tools/build-press-sheet.py`; render the PDF to its matching PNG. Update the existing release ZIP when changing pack assets.
@@ -44,6 +53,7 @@ The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF an
 
 - 2026-12-01: repository renamed from `sap-music` to `erosyn-music`; Connor's editor set up in `erosyn-editor`, matching `new-bethlehem-editor`.
 - 2026-12-01: the rhythm machine's AI classifier is on in production. Pull request 18 added its 503 note; with both Vercel variables set, a request without the token gets 401 instead of 503. A real AI match with the owner's token has not been tested yet.
+- 2026-12-11: A Fairly Odd VIP added to the Music view at 02 (SoundCloud, free download, 3:36; posted 2026-12-10 22:58 UTC). A Fairly Odd Flip's card is hidden inside an HTML comment in `index.html` with restore steps, so the list does not show both.
 
 ## Follow-ups
 - The old SAP HTML pages are retired redirects. Their unused CSS is retained as history-adjacent assets; do not reintroduce the old copy.
@@ -62,6 +72,11 @@ Then open http://localhost:8000.
 - The homepage has one `h1`, the home wordmark (`#home-title`). Every other view title is an `h2` with `data-view-heading`, and headings inside a view stay at `h2` or lower. Controls are at least 44x44 CSS px; inline text links are exempt. `tests/layout.mjs` checks both, the iPhone safe-area insets (CDP emulation) and heading focus after Back, Forward or a typed hash.
 - New release cards should follow the existing click-to-play poster pattern; lazy-load any embedded iframes.
 - Style each page in its own `<style>` block. Do not add rules to the retired files under `css/`.
+
+## Palette v02 switch
+- `index.html` carries a `:root[data-palette="v02"]` block right after the v01 brand tokens: the same six names (`--void-black`, `--signal-red`, `--bloodline-red`, `--bone-white`, `--static-gray`, `--warning-amber`), so every theme token that reads them follows. The switch is `data-palette="v02"` on `<html>`; it is OFF and no page sets it.
+- v02 is not locked. Every value is a copy of v01 marked `/* TODO(v02) */`. When Connor locks v02, replace the hex values, drop the TODO marks, check contrast in both themes, then turn the switch on. `tests/audit.mjs` fails if the names drift from v01, if a copied value loses its TODO mark, or if any live page turns the switch on.
+- The brand pack file `erosyn/06-web-digital/erosyn-css-tokens.css` stays v01; add a v02 file to the pack (and rebuild the release ZIP) only after the lock.
 
 ## Erosyn homepage (`index.html`): device memory and feedback
 - **Device memory is a hint, never a requirement.** Keys: `erosyn:v1` (localStorage: `lastVisit` as a day only, `lastView`, `lastTrack` as a SoundCloud slug, `knownTracks`, and `contact` only when the visitor ticks "Remember me"), `erosyn:draft` (sessionStorage: the unsent message, cleared when the tab closes), and the existing `erosyn-theme`. Go through `readJSON` / `writeJSON` / `remember()`, which swallow storage errors. Data older than 180 days is ignored. "Clear saved data" in Contact removes all three keys and stops saving for the rest of the visit. Preferences stay local. The contact form prepares a mailto draft to Dave-confirmed `erosynmusic@gmail.com` and offers a copy fallback. It never claims delivery or sends in the background. The existing legacy Notion intake is not used by this homepage.
