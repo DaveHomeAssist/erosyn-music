@@ -65,7 +65,7 @@ try {
       await page.locator('#deck-art').scrollIntoViewIfNeeded();
       await page.waitForFunction(() => document.getElementById('deck-art').naturalWidth > 0);
       assert.ok(await page.locator('#deck-art').evaluate(img => img.naturalWidth > 0));
-      await page.locator('[data-track]').nth(1).click();
+      await page.locator('[data-track]').nth(2).click();
       assert.equal(await page.locator('#deck-title').innerText(), 'TO THE FUTURE');
       await page.reload();
       assert.equal(await page.locator('#deck-title').innerText(), 'TO THE FUTURE');

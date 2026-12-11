@@ -53,6 +53,7 @@ The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF an
 
 - 2026-12-01: repository renamed from `sap-music` to `erosyn-music`; Connor's editor set up in `erosyn-editor`, matching `new-bethlehem-editor`.
 - 2026-12-01: the rhythm machine's AI classifier is on in production. Pull request 18 added its 503 note; with both Vercel variables set, a request without the token gets 401 instead of 503. A real AI match with the owner's token has not been tested yet.
+- 2026-12-11: A Fairly Odd VIP added to the Music view at 02 (SoundCloud, free download, 3:36; posted 2026-12-10 22:58 UTC). A Fairly Odd Flip's card is hidden inside an HTML comment in `index.html` with restore steps, so the list does not show both.
 
 ## Follow-ups
 - The old SAP HTML pages are retired redirects. Their unused CSS is retained as history-adjacent assets; do not reintroduce the old copy.

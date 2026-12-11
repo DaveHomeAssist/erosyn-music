@@ -132,6 +132,13 @@ assert.ok(touch.length < 30000, 'apple touch icon stays small');
 const ico = await readFile('favicon.ico');
 assert.ok(ico.length > 100 && ico.length < 20000);
 
+// Ship gate for A Fairly Odd VIP: the card carries SLOT: values until the track is
+// live on SoundCloud. Fill them with tools/fill-fairly-odd-vip.py; this stays red until then.
+for (const name of ['index.html', 'music/index.html']) {
+  const html = await readFile(name, 'utf8');
+  assert.equal(html.includes('SLOT:'), false, `${name} still has unfilled A Fairly Odd VIP slots (run tools/fill-fairly-odd-vip.py)`);
+}
+assert.ok((await readFile('erosyn/web/releases/a-fairly-odd-vip.jpg').catch(() => null)), 'A Fairly Odd VIP cover is missing (run tools/fill-fairly-odd-vip.py)');
 // Palette v02 layer: same token names as v01, switch off everywhere, unlocked values marked TODO.
 const homeCss = await readFile('index.html', 'utf8');
 const tokenBlock = (selector) => {
@@ -165,4 +172,4 @@ const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)
 assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
 for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted');
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted, release slots filled');
