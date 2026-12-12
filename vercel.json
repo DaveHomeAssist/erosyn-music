@@ -86,6 +86,16 @@
       "source": "/links/index.html",
       "destination": "/links/",
       "permanent": true
+    },
+    {
+      "source": "/stickers",
+      "destination": "/stickers/",
+      "permanent": true
+    },
+    {
+      "source": "/stickers/index.html",
+      "destination": "/stickers/",
+      "permanent": true
     }
   ],
   "headers": [
@@ -161,6 +171,10 @@
     {
       "source": "/links/",
       "destination": "/links/index.html"
+    },
+    {
+      "source": "/stickers/",
+      "destination": "/stickers/index.html"
     }
   ]
 }

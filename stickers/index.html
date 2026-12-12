@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Erosyn | Sticker contact sheet</title>
+  <meta name="description" content="Four Erosyn sticker designs with full-resolution artwork.">
+  <link rel="canonical" href="https://erosynmusic.com/stickers/">
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: dark; --bg:#111010; --ink:#f4efe7; --line:#494441; --muted:#c0b9b4; }
+    :root[data-theme="light"] { color-scheme: light; --bg:#f4efe7; --ink:#151312; --line:#b2aaa1; --muted:#534e47; }
+    body { margin:0; overflow:hidden; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+    main { height:100dvh; overflow:auto; padding:clamp(1rem,4vw,3rem); }
+    header,section { max-width:64rem; margin-inline:auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:2px solid #ff1b1b; }
+    h1 { font-size:clamp(1.6rem,4vw,3rem); letter-spacing:-.04em; margin:0 0 .55rem; }
+    button { width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:transparent; color:inherit; cursor:pointer; font-size:1.2rem; }
+    section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem 2rem; padding-block:1.3rem; }
+    figure { margin:0; }
+    figure a { height:clamp(10rem,28vh,18rem); display:grid; place-items:center; background:#302d2b; padding:.8rem; }
+    img { max-width:100%; max-height:100%; width:auto; height:auto; min-height:0; }
+    figcaption { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; padding-top:.5rem; }
+    span { font: .8rem monospace; color:var(--muted); }
+    :focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+    @media(max-width:600px){section{grid-template-columns:1fr;} figure a{height:13rem;}}
+    @media print { main,body { height:auto; overflow:visible; } button { display:none; } section {grid-template-columns:1fr 1fr;} figure { break-inside:avoid; } }
+  </style>
+  <script defer src="/js/links-theme.js"></script>
+</head>
+<body><main>
+  <header><h1>Erosyn stickers</h1><button type="button" hidden></button></header>
+  <section aria-label="Sticker contact sheet">
+      <figure>
+        <a href="original.png" aria-label="View Original at full resolution"><img src="original.png" width="1200" height="600" alt="Original Erosyn sticker"></a>
+        <figcaption><strong>Original</strong><span>4 × 2 in</span></figcaption>
+      </figure>
+      <figure>
+        <a href="red-ticket.png" aria-label="View Red Ticket at full resolution"><img src="red-ticket.png" width="1200" height="600" alt="Red Ticket Erosyn sticker"></a>
+        <figcaption><strong>Red Ticket</strong><span>4 × 2 in</span></figcaption>
+      </figure>
+      <figure>
+        <a href="night-poster.png" aria-label="View Night Poster at full resolution"><img src="night-poster.png" width="750" height="900" alt="Night Poster Erosyn sticker"></a>
+        <figcaption><strong>Night Poster</strong><span>2.5 × 3 in</span></figcaption>
+      </figure>
+      <figure>
+        <a href="bone-label.png" aria-label="View Bone Label at full resolution"><img src="bone-label.png" width="1050" height="525" alt="Bone Label Erosyn sticker"></a>
+        <figcaption><strong>Bone Label</strong><span>3.5 × 1.75 in</span></figcaption>
+      </figure>
+  </section>
+</main></body>
+</html>
