@@ -63,6 +63,18 @@ try {
   const arrows = await page.evaluate(() => ['fairly-odd-vip', 'profile-soundcloud', 'profile-instagram', 'profile-spotify', 'profile-apple-music', 'booking']
     .map((key) => getComputedStyle(document.querySelector(`[data-click="${key}"]`), '::after').content));
   assert.ok(arrows.every((value) => value.includes('↗')), arrows.join(' | '));
+  const stacked = await page.evaluate(() => {
+    const nav = document.querySelector('.stack');
+    const links = [...nav.querySelectorAll('a')];
+    const width = nav.getBoundingClientRect().width;
+    return {
+      labels: links.map((link) => link.textContent.trim()),
+      full: links.every((link) => link.getBoundingClientRect().width > width * 0.9),
+    };
+  });
+  assert.deepEqual(stacked.labels, ['Tracks & mixes on SoundCloud', 'Follow on Instagram', 'Listen on Spotify', 'Listen on Apple Music']);
+  assert.equal(stacked.full, true);
+  assert.equal(await page.getByText('Artist profiles').count(), 0);
 
   const vip = page.getByRole('link', { name: /A Fairly Odd V\.I\.P\./ });
   assert.equal(await vip.getAttribute('href'), 'https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download');
