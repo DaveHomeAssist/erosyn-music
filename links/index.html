@@ -6,6 +6,17 @@
   <title>Erosyn | Links</title>
   <meta name="description" content="Tracks, mixes and official artist profiles for Erosyn.">
   <link rel="canonical" href="https://erosynmusic.com/links/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://erosynmusic.com/links/">
+  <meta property="og:title" content="Erosyn | Music &amp; Booking">
+  <meta property="og:description" content="Play Scorcher, explore tracks and mixes, or get in touch for bookings.">
+  <meta property="og:image" content="https://erosynmusic.com/erosyn/web/scorcher-social-1200x630.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Erosyn — Scorcher">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Erosyn | Music &amp; Booking">
+  <meta name="twitter:image" content="https://erosynmusic.com/erosyn/web/scorcher-social-1200x630.jpg">
   <link rel="icon" href="/favicon.svg">
   <style>
     * { box-sizing: border-box; }
@@ -30,7 +41,24 @@
     nav a:hover, button:hover { border-color: var(--accent); }
     :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
     footer a { display: inline-flex; align-items: center; min-height: 48px; text-underline-offset: .25em; }
+    header button { width: 44px; padding: 0; font-size: 1.35rem; }
+    h1 { margin: 0 0 .35rem; }
+    h1 img { display: block; width: min(10rem, 75%); height: auto; }
+    [data-theme="light"] h1 img { filter: brightness(0); }
+    .release { border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 1rem; margin-bottom: 1rem; }
+    .release header { display: flex; gap: 1rem; align-items: center; padding: 0; }
+    .release h2 { margin: .2rem 0; font-size: 1.85rem; line-height: 1.05; }
+    .release small { font: .75rem monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .players { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+    .players a { flex: 1 1 auto; display: grid; place-items: center; min-height: 48px; padding: 0 .45rem;
+      border: 1px solid var(--line); text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .players a:hover, .booking:hover { border-color: var(--accent); }
+    .booking { display: flex; align-items: center; min-height: 52px; padding-inline: 1rem; margin-top: .55rem;
+      border: 1px solid var(--line); text-decoration: none; font-weight: 600; }
   </style>
+  <script defer src="/js/vercel-analytics.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/js/links-events.js"></script>
   <script defer src="/js/links-theme.js"></script>
   <script defer src="/js/editor-content.js"></script>
 </head>
@@ -38,18 +66,32 @@
   <main>
     <article>
       <header>
-        <img src="/erosyn/web/erosyn-sigil-full-v01.svg" width="42" height="64" alt="">
         <button type="button" hidden></button>
-        <h1>Erosyn</h1>
+        <h1><img src="/erosyn/01-logos/svg/erosyn-logo-wordmark-white-v01.svg" alt="Erosyn" width="1405" height="888"></h1>
         <p data-erosyn="tagline">Finding beauty in the dark.</p>
       </header>
+      <section class="release" aria-labelledby="release-title">
+        <header>
+          <img src="/erosyn/web/scorcher-240-v01.webp" width="96" height="96" alt="Scorcher cover art">
+          <div><small>Featured single</small><h2 id="release-title">Scorcher</h2></div>
+        </header>
+        <div class="players" aria-label="Play Scorcher">
+            <a data-click="scorcher-spotify" href="https://open.spotify.com/track/6bCqCFf0fjrOiBsiZHSq1j" aria-label="Play Scorcher on Spotify">Spotify</a>
+            <a data-click="scorcher-appleMusic" href="https://music.apple.com/us/album/scorcher/6821793136?i=6821793137" aria-label="Play Scorcher on Apple Music">Apple Music</a>
+            <a data-click="scorcher-soundcloud" href="https://soundcloud.com/erosynmusic/scorcher" aria-label="Play Scorcher on SoundCloud">SoundCloud</a>
+          <!-- Add the YouTube play link here when the official visualizer is public. -->
+        </div>
+      </section>
       <nav aria-label="Artist profiles">
-        <a href="https://soundcloud.com/erosynmusic">Tracks &amp; mixes on SoundCloud</a>
-        <a href="https://www.instagram.com/erosynmusic/">Follow on Instagram</a>
-        <a href="https://open.spotify.com/artist/4wR3loMCdXnWA2GJBjaBfP">Listen on Spotify</a>
-        <a href="https://music.apple.com/us/artist/erosyn/6821129153">Listen on Apple Music</a>
+        <a data-click="profile-soundcloud" href="https://soundcloud.com/erosynmusic">Tracks &amp; mixes on SoundCloud</a>
+        <a data-click="profile-instagram" href="https://www.instagram.com/erosynmusic/">Follow on Instagram</a>
+        <a data-click="profile-spotify" href="https://open.spotify.com/artist/4wR3loMCdXnWA2GJBjaBfP">Listen on Spotify</a>
+        <a data-click="profile-apple-music" href="https://music.apple.com/us/artist/erosyn/6821129153">Listen on Apple Music</a>
       </nav>
-      <footer><a href="/">Visit the full Erosyn site</a></footer>
+      <a class="booking" data-click="fairly-odd-vip" href="https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download">A Fairly Odd VIP · Listen on SoundCloud</a>
+      <a class="booking" data-click="booking" href="mailto:erosynmusic@gmail.com">Booking</a>
+      <!-- Add an upcoming show here after Dave confirms the booking. -->
+      <footer><a data-click="website" href="/">Visit the full Erosyn site</a></footer>
     </article>
   </main>
 </body>

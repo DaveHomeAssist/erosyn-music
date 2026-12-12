@@ -3,14 +3,15 @@
   const root = document.documentElement;
   function apply(theme) {
     root.dataset.theme = theme;
-    button.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    button.textContent = theme === 'dark' ? '☼' : '☾';
+    button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
   }
 
-  let theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  let theme = 'dark';
   try {
     const saved = localStorage.getItem('erosyn-theme');
     if (saved === 'light' || saved === 'dark') theme = saved;
-  } catch { /* Use the device preference when storage is unavailable. */ }
+  } catch { /* Use the dark default when storage is unavailable. */ }
   apply(theme);
   button.hidden = false;
   button.addEventListener('click', () => {
