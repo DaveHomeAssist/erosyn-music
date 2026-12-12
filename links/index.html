@@ -45,7 +45,7 @@
     .cover { width: 88px; height: 88px; flex: none; perspective: 500px; }
     .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .release h2 { margin: .15rem 0 0; font-size: 1.7rem; line-height: 1.05; }
-    .release small, .vip small, .profiles__label { font: 600 .72rem/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .release small, .vip small { font: 600 .72rem/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
     .players { display: flex; gap: .4rem; margin-top: .9rem; }
     .players a { flex: 1 1 0; display: grid; place-items: center; min-width: 48px; min-height: 48px;
       border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
@@ -59,10 +59,6 @@
     .vip__copy { display: grid; gap: .15rem; min-width: 0; }
     .vip small { color: var(--accent); }
     .vip strong { font-size: 1.05rem; line-height: 1.15; }
-    .profiles__label { margin: 0 0 .35rem; }
-    .profiles__row { display: flex; gap: .45rem; }
-    .profiles__row a { flex: 1; min-height: 48px; justify-content: center; padding-inline: .6rem; }
-    .profiles__row a::after { margin-left: .35rem; }
     .book { display: flex; align-items: stretch; gap: .45rem; }
     .book .out { flex: 1; min-width: 0; }
     .book .out span { min-width: 0; overflow-wrap: anywhere; }
@@ -139,13 +135,8 @@
         <nav class="stack" aria-label="Tracks and social">
           <div class="enter"><a class="out" data-click="profile-soundcloud" href="https://soundcloud.com/erosynmusic">Tracks &amp; mixes on SoundCloud</a></div>
           <div class="enter"><a class="out" data-click="profile-instagram" href="https://www.instagram.com/erosynmusic/">Follow on Instagram</a></div>
-        </nav>
-        <nav class="profiles enter" aria-label="Artist profiles">
-          <p class="profiles__label">Artist profiles</p>
-          <div class="profiles__row">
-            <a class="out" data-click="profile-spotify" href="https://open.spotify.com/artist/4wR3loMCdXnWA2GJBjaBfP">Spotify</a>
-            <a class="out" data-click="profile-apple-music" href="https://music.apple.com/us/artist/erosyn/6821129153">Apple Music</a>
-          </div>
+          <div class="enter"><a class="out" data-click="profile-spotify" href="https://open.spotify.com/artist/4wR3loMCdXnWA2GJBjaBfP">Listen on Spotify</a></div>
+          <div class="enter"><a class="out" data-click="profile-apple-music" href="https://music.apple.com/us/artist/erosyn/6821129153">Listen on Apple Music</a></div>
         </nav>
         <div class="book enter">
           <a class="out" data-click="booking" href="mailto:erosynmusic@gmail.com"><span>Booking · erosynmusic@gmail.com</span></a>

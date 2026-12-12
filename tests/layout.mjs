@@ -106,9 +106,14 @@ const browser = await chromium.launch();
 try {
   const links = await browser.newPage({ viewport: { width: 375, height: 667 } });
   await links.goto(origin + '/links/');
-  const profiles = links.getByRole('navigation', { name: 'Artist profiles' }).getByRole('link');
-  assert.equal(await profiles.count(), 2);
-  for (const link of await profiles.all()) assert.ok((await link.boundingBox()).height >= 48);
+  const rows = links.getByRole('navigation', { name: 'Tracks and social' }).getByRole('link');
+  assert.deepEqual(await rows.allTextContents(), [
+    'Tracks & mixes on SoundCloud',
+    'Follow on Instagram',
+    'Listen on Spotify',
+    'Listen on Apple Music',
+  ]);
+  for (const link of await rows.all()) assert.ok((await link.boundingBox()).height >= 48);
   const soundcloud = await links.getByRole('link', { name: /Tracks & mixes on SoundCloud/ }).boundingBox();
   assert.ok(soundcloud.y + soundcloud.height <= 667, 'SoundCloud row is on the first screen');
   const theme = links.getByRole('button', { name: /mode/ });
