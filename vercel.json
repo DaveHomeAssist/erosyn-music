@@ -76,6 +76,16 @@
       "source": "/stage/index.html",
       "destination": "/stage/",
       "permanent": true
+    },
+    {
+      "source": "/links",
+      "destination": "/links/",
+      "permanent": true
+    },
+    {
+      "source": "/links/index.html",
+      "destination": "/links/",
+      "permanent": true
     }
   ],
   "headers": [
@@ -147,6 +157,10 @@
     {
       "source": "/stage/",
       "destination": "/stage/index.html"
+    },
+    {
+      "source": "/links/",
+      "destination": "/links/index.html"
     }
   ]
 }

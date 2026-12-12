@@ -104,6 +104,24 @@ function audit(insets) {
 
 const browser = await chromium.launch();
 try {
+  const links = await browser.newPage({ viewport: { width: 375, height: 667 } });
+  await links.goto(origin + '/links/');
+  const profiles = links.getByRole('navigation', { name: 'Artist profiles' }).getByRole('link');
+  assert.equal(await profiles.count(), 4);
+  assert.ok((await profiles.first().boundingBox()).y + 52 <= 667);
+  for (const link of await profiles.all()) assert.ok((await link.boundingBox()).height >= 48);
+  const theme = links.getByRole('button');
+  const before = await theme.textContent();
+  await theme.click();
+  assert.notEqual(await theme.textContent(), before);
+  await links.reload();
+  assert.notEqual(await theme.textContent(), before);
+  await links.setViewportSize({ width: 320, height: 200 });
+  await links.getByRole('link', { name: 'Visit the full Erosyn site' }).focus();
+  const bounds = await links.locator('footer a').boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 201);
+  assert.ok(await links.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await links.close();
   for (const size of SIZES) {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.phone, hasTouch: size.phone });
     const page = await context.newPage();
