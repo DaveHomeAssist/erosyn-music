@@ -158,7 +158,7 @@ for (const name of brandNames) {
     assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
   }
 }
-for (const name of [...live, 'stage/index.html']) {
+for (const name of [...live, 'stage/index.html', 'links/index.html']) {
   const html = await readFile(name, 'utf8').catch(() => '');
   assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
 }
