@@ -3,7 +3,9 @@
 // No browser. The Playwright suites cover behavior.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { readFile, access } from 'node:fs/promises';
+import { extname, resolve } from 'node:path';
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'));
 const policy = Object.fromEntries(config.headers.find((entry) => entry.source === '/(.*)').headers
@@ -158,7 +160,7 @@ for (const name of brandNames) {
     assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
   }
 }
-for (const name of [...live, 'stage/index.html', 'links/index.html']) {
+for (const name of [...live, 'stage/index.html', 'links/index.html', 'stickers/index.html']) {
   const html = await readFile(name, 'utf8').catch(() => '');
   assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
 }
@@ -172,4 +174,90 @@ const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)
 assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
 for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted, release slots filled');
+// Sticker contact sheet: twelve designs, web previews, print downloads, and the pack zip.
+// The sheet stays as published: listed in the sitemap, no noindex, and not linked from the site.
+const stickerDesigns = [
+  { file: '01-signal', w: 3200, h: 1600, name: 'Signal', size: '4 × 2 in' },
+  { file: '02-red-ticket', w: 3200, h: 1600, name: 'Red Ticket', size: '4 × 2 in' },
+  { file: '03-night-poster', w: 2000, h: 2400, name: 'Night Poster', size: '2.5 × 3 in' },
+  { file: '04-bone-label', w: 2800, h: 1400, name: 'Bone Label', size: '3.5 × 1.75 in' },
+  { file: '05-monogram', w: 1969, h: 2840, name: 'Monogram', size: '2.46 × 3.55 in' },
+  { file: '06-wordmark', w: 3160, h: 2108, name: 'Wordmark', size: '3.95 × 2.64 in' },
+  { file: '07-black-rose', w: 1820, h: 2700, name: 'Black Rose', size: '2.28 × 3.38 in' },
+  { file: '08-scorcher', w: 2580, h: 3087, name: 'Scorcher', size: '3.23 × 3.86 in' },
+  { file: '09-early-seal', w: 2400, h: 2400, name: 'Early Seal', size: '3 in circle' },
+  { file: '10-transport', w: 3200, h: 1000, name: 'Transport', size: '4 × 1.25 in' },
+  { file: '11-caution-heavy-bass', w: 2400, h: 1600, name: 'Heavy Bass', size: '3 × 2 in' },
+  { file: '12-waveform-strip', w: 4000, h: 1000, name: 'Waveform', size: '5 × 1.25 in' },
+];
+const retiredStickers = ['original.png', 'red-ticket.png', 'night-poster.png', 'bone-label.png'];
+const sheet = await readFile('stickers/index.html', 'utf8');
+assert.equal(sheet.includes('noindex'), false, 'sticker sheet stays indexable, as published');
+assert.equal(sheet.includes('MOCKUP'), false, 'the design preview badge is not part of the page');
+assert.equal(/page-preview/i.test(sheet), false);
+assert.ok((await readFile('sitemap.xml', 'utf8')).includes('https://erosynmusic.com/stickers/'));
+for (const name of ['index.html', 'links/index.html', 'music/index.html', 'press/index.html', 'drum-machine.html', 'erosyn/brand.html', 'stage/index.html']) {
+  assert.equal((await readFile(name, 'utf8')).includes('/stickers'), false, `${name} must not link the sticker sheet`);
+}
+const stickerImgs = [...sheet.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]).filter((tag) => tag.includes('web/'));
+assert.equal(stickerImgs.length, 12);
+assert.ok(stickerImgs.every((tag) => /width="\d+"/.test(tag) && /height="\d+"/.test(tag)), 'every sticker preview sets width and height');
+assert.equal(stickerImgs.filter((tag) => tag.includes('loading="lazy"')).length, 9);
+assert.ok(stickerImgs[0].includes('fetchpriority="high"'));
+assert.equal(stickerImgs.slice(0, 3).some((tag) => tag.includes('loading="lazy"')), false);
+assert.equal(/<img\b[^>]*src="[^"]+\.png"/.test(sheet), false, 'the page must not display the print PNGs');
+const stickerUrls = ['/stickers/', '/stickers/erosyn-sticker-pack.zip'];
+for (const design of stickerDesigns) {
+  assert.ok(sheet.includes(`>${design.name}<`), design.name);
+  assert.ok(sheet.includes(design.size), `${design.name} print size`);
+  const png = await readFile(`stickers/${design.file}.png`);
+  assert.equal(png.readUInt32BE(16), design.w, `${design.file} width`);
+  assert.equal(png.readUInt32BE(20), design.h, `${design.file} height`);
+  const webp = await readFile(`stickers/web/${design.file}.webp`);
+  const avif = await readFile(`stickers/web/${design.file}.avif`);
+  assert.ok(webp.length > 500 && webp.length < 150000, `${design.file}.webp is ${webp.length} bytes`);
+  assert.ok(avif.length > 500 && avif.length < 150000, `${design.file}.avif is ${avif.length} bytes`);
+  assert.ok(webp.length < png.length / 2, `${design.file} preview is smaller than the print PNG`);
+  for (const ext of ['png', 'svg']) stickerUrls.push(`/stickers/${design.file}.${ext}`);
+  for (const ext of ['webp', 'avif']) stickerUrls.push(`/stickers/web/${design.file}.${ext}`);
+}
+const zip = await readFile('stickers/erosyn-sticker-pack.zip');
+assert.equal(zip.subarray(0, 4).toString(), 'PK\u0003\u0004');
+const zipNames = zip.toString('latin1');
+for (const design of stickerDesigns) {
+  assert.ok(zipNames.includes(`${design.file}.png`) && zipNames.includes(`${design.file}.svg`), `${design.file} is in the pack`);
+}
+for (const name of retiredStickers) {
+  const stale = new RegExp(`(?<!\\d-)${name.replace('.', '\\.')}`);
+  assert.equal(stale.test(sheet), false, `stale ${name} is still linked`);
+  assert.equal(stale.test(zipNames), false, `stale ${name} is in the pack`);
+  await assert.rejects(access(`stickers/${name}`), { code: 'ENOENT' }, `stale ${name} is still on disk`);
+}
+const stickerTypes = { '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.zip': 'application/zip' };
+const stickerRoot = process.cwd();
+const stickerServer = createServer(async (req, res) => {
+  try {
+    const path = resolve(stickerRoot, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/\/$/, '/index.html'));
+    if (!path.startsWith(stickerRoot + '/')) { res.writeHead(403).end(); return; }
+    res.setHeader('Content-Type', stickerTypes[extname(path)] || 'application/octet-stream');
+    res.end(await readFile(path));
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise((resolveListen) => stickerServer.listen(0, '127.0.0.1', resolveListen));
+try {
+  const stickerOrigin = `http://127.0.0.1:${stickerServer.address().port}`;
+  for (const path of stickerUrls) {
+    const response = await fetch(stickerOrigin + path);
+    assert.equal(response.status, 200, path);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.ok(bytes.length > 500, `${path} is ${bytes.length} bytes`);
+  }
+  for (const name of retiredStickers) {
+    const response = await fetch(`${stickerOrigin}/stickers/${name}`);
+    assert.equal(response.status, 404, `retired /stickers/${name}`);
+  }
+} finally {
+  await new Promise((resolveClose) => stickerServer.close(resolveClose));
+}
+
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted, release slots filled, 12 stickers and downloads resolve');

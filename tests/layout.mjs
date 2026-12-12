@@ -270,6 +270,78 @@ try {
       await context.close();
     }
   }
+
+  // Sticker contact sheet: twelve designs in one grid, each at its own aspect ratio, 44px controls, both themes.
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    for (const theme of ['dark', 'light']) {
+      const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript((value) => localStorage.setItem('erosyn-theme', value), theme);
+      const page = await context.newPage();
+      await page.goto(`${origin}/stickers/`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 700) {
+          scrollTo(0, y);
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+        await Promise.all([...document.images].map((img) => img.decode().catch(() => {})));
+      });
+      const result = await page.evaluate(() => {
+        const de = document.documentElement;
+        const shown = (el) => {
+          const r = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+        };
+        const small = [];
+        for (const el of document.querySelectorAll('a[href], button, input[type="radio"]')) {
+          if (getComputedStyle(el).display === 'inline' && !el.matches('input')) continue;
+          const target = (el.matches('input') && el.closest('label')) || el;
+          if (!shown(target)) continue;
+          const r = target.getBoundingClientRect();
+          if (Math.round(r.width) < 44 || Math.round(r.height) < 44) {
+            small.push(`${(el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 28)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+          }
+        }
+        const box = (n) => {
+          const r = document.querySelector(`.sheet figure:nth-child(${n}) img`).getBoundingClientRect();
+          return { w: r.width, h: r.height };
+        };
+        return {
+          overflow: de.scrollWidth - de.clientWidth,
+          figures: document.querySelectorAll('.sheet figure').length,
+          loaded: [...document.querySelectorAll('.sheet img')].filter((img) => img.naturalWidth > 0).length,
+          theme: document.documentElement.dataset.theme,
+          boxes: [1, 7, 9, 12].map(box),
+          small,
+        };
+      });
+      const where = `stickers ${width}x${height} ${theme}`;
+      assert.equal(result.overflow, 0, `${where} scrolls sideways`);
+      assert.equal(result.figures, 12, where);
+      assert.equal(result.loaded, 12, `${where} images`);
+      assert.equal(result.theme, theme, where);
+      const [signal, rose, seal, wave] = result.boxes;
+      for (const box of result.boxes) assert.ok(Math.max(box.w, box.h) >= 96, `${where} preview is ${box.w}x${box.h}`);
+      assert.ok(wave.w > wave.h * 2.5, `${where} waveform is ${wave.w}x${wave.h}`);
+      assert.ok(rose.h > rose.w, `${where} rose is ${rose.w}x${rose.h}`);
+      assert.ok(Math.abs(seal.w - seal.h) / seal.w < 0.12, `${where} seal is ${seal.w}x${seal.h}`);
+      assert.ok(signal.w > signal.h, `${where} signal is ${signal.w}x${signal.h}`);
+      assert.deepEqual(result.small, [], `${where} controls under 44px`);
+      await page.evaluate(() => scrollTo(0, 0));
+      const choose = (name) => page.locator('.filters label').filter({ hasText: name }).click();
+      await choose(/^\s*QR\s*$/);
+      assert.equal(await page.locator('.sheet figure:visible').count(), 4, `${where} QR filter`);
+      await choose(/^\s*Die-cut\s*$/);
+      assert.equal(await page.locator('.sheet figure:visible').count(), 5, `${where} die-cut filter`);
+      await choose(/^\s*Strips\s*$/);
+      assert.equal(await page.locator('.sheet figure:visible').count(), 3, `${where} strips filter`);
+      await choose(/^\s*All 12\s*$/);
+      assert.equal(await page.locator('.sheet figure:visible').count(), 12, `${where} all filter`);
+      console.log(`PASS sticker sheet ${where}`);
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
   await new Promise((r) => server.close(r));
