@@ -2,52 +2,509 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Erosyn | Sticker contact sheet</title>
-  <meta name="description" content="Four Erosyn sticker designs with full-resolution artwork.">
+  <meta name="description" content="Twelve Erosyn die-cut stickers, with full-resolution PNG and SVG artwork for every design.">
   <link rel="canonical" href="https://erosynmusic.com/stickers/">
   <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     * { box-sizing: border-box; }
-    :root { color-scheme: dark; --bg:#111010; --ink:#f4efe7; --line:#494441; --muted:#c0b9b4; }
-    :root[data-theme="light"] { color-scheme: light; --bg:#f4efe7; --ink:#151312; --line:#b2aaa1; --muted:#534e47; }
-    body { margin:0; overflow:hidden; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-    main { height:100dvh; overflow:auto; padding:clamp(1rem,4vw,3rem); }
-    header,section { max-width:64rem; margin-inline:auto; }
-    header { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:2px solid #ff1b1b; }
-    h1 { font-size:clamp(1.6rem,4vw,3rem); letter-spacing:-.04em; margin:0 0 .55rem; }
-    button { width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:transparent; color:inherit; cursor:pointer; font-size:1.2rem; }
-    section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem 2rem; padding-block:1.3rem; }
-    figure { margin:0; }
-    figure a { height:clamp(10rem,28vh,18rem); display:grid; place-items:center; background:#302d2b; padding:.8rem; }
-    img { max-width:100%; max-height:100%; width:auto; height:auto; min-height:0; }
-    figcaption { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; padding-top:.5rem; }
-    span { font: .8rem monospace; color:var(--muted); }
-    :focus-visible { outline:3px solid currentColor; outline-offset:3px; }
-    @media(max-width:600px){section{grid-template-columns:1fr;} figure a{height:13rem;}}
-    @media print { main,body { height:auto; overflow:visible; } button { display:none; } section {grid-template-columns:1fr 1fr;} figure { break-inside:avoid; } }
+    :root {
+      color-scheme: dark;
+      --bg: #050505;
+      --ink: #f4efe7;
+      --soft: #d9d1c8;
+      --muted: #b7aea6;
+      --line: #45413f;
+      --accent: #ff1b1b;
+      --rule: #ff1b1b;
+      --well: #141210;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4efe7;
+      --ink: #050505;
+      --soft: #3c3834;
+      --muted: #5c5752;
+      --line: #aaa39a;
+      --accent: #9e0018;
+      --well: #141210;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 1rem/1.45 Inter, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    @font-face {
+      font-family: Inter;
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url("/fonts/inter-latin-wght-normal-v5.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    a { color: inherit; }
+    main {
+      width: min(76rem, 100%);
+      margin-inline: auto;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+               max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: .75rem 1.5rem;
+      align-items: start;
+      padding-bottom: .9rem;
+      border-bottom: 2px solid var(--rule);
+    }
+    .eyebrow, .num, .size, .note, .files a, .filters label, footer {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-weight: 500;
+    }
+    .eyebrow {
+      margin: .35rem 0 0;
+      color: var(--accent);
+      font-size: .75rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: .2rem 0 .4rem;
+      font-size: clamp(1.85rem, 4vw, 3.15rem);
+      line-height: .95;
+      letter-spacing: -.045em;
+      font-weight: 650;
+    }
+    .lede { margin: 0; max-width: 40rem; color: var(--soft); }
+    .brand { display: flex; flex-direction: column; align-items: flex-end; gap: .7rem; }
+    header button {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: inherit;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+    .mark { width: 8.75rem; height: auto; }
+    :root[data-theme="light"] .mark { filter: brightness(0); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .6rem .75rem;
+      padding-top: 1rem;
+    }
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      min-inline-size: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+    }
+    .filters label {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 .9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: .75rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .filters input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .filters label:has(input:checked) {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .filters label:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 3px; }
+    .filters input:focus { outline: none; }
+    .pack {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-left: auto;
+      padding: 0 1rem;
+      border: 1px solid var(--accent);
+      color: inherit;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .hint { margin: .85rem 0 0; color: var(--muted); font-size: .8125rem; }
+    .hint a { text-underline-offset: .2em; }
+    .sheet {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.4rem 1.1rem;
+      margin-top: 1.15rem;
+    }
+    figure { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+    .well {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: clamp(12.5rem, 34vw, 16.5rem);
+      padding: 1rem;
+      background: var(--well);
+      border: 1px solid rgba(244, 239, 231, .1);
+      border-radius: .9rem;
+    }
+    .well picture {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+    .well img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    figcaption { display: flex; flex-direction: column; padding-top: .65rem; }
+    .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; }
+    .num { color: var(--accent); font-size: .8125rem; }
+    .meta strong { font-size: 1.05rem; letter-spacing: -.02em; }
+    .size { margin-left: auto; color: var(--muted); font-size: .8125rem; }
+    .note {
+      margin: .25rem 0 0;
+      color: var(--muted);
+      font-size: .75rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .files { display: flex; gap: .45rem; margin-top: .65rem; }
+    .files a {
+      flex: 1 1 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      text-decoration: none;
+      font-size: .8125rem;
+      letter-spacing: .06em;
+    }
+    .pack:hover, .files a:hover, header button:hover, .filters label:hover { border-color: var(--accent); }
+    .pack, .files a, header button, .filters label { transition: transform 80ms linear; }
+    .pack:active, .files a:active, header button:active, .filters label:active { transform: scale(.98); }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .4rem 1rem;
+      margin-top: 1.6rem;
+      padding-top: .9rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .75rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    footer p { margin: 0; }
+    html:has(input[value="qr"]:checked) .sheet figure:not([data-set="qr"]) { display: none; }
+    html:has(input[value="die"]:checked) .sheet figure:not([data-set="die"]) { display: none; }
+    html:has(input[value="strip"]:checked) .sheet figure:not([data-set="strip"]) { display: none; }
+    @media (max-width: 980px) {
+      .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .mark { display: none; }
+    }
+    @media (max-width: 640px) {
+      .sheet { grid-template-columns: 1fr; }
+      .pack { margin-left: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pack:active, .files a:active, header button:active, .filters label:active { transform: none; }
+    }
+    @media print {
+      header button, .toolbar, .hint, .files { display: none !important; }
+      .sheet { grid-template-columns: 1fr 1fr; }
+      figure { break-inside: avoid; }
+      .well { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
   </style>
+  <script defer src="/js/vercel-analytics.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/js/links-theme.js"></script>
 </head>
-<body><main>
-  <header><h1>Erosyn stickers</h1><button type="button" hidden></button></header>
-  <section aria-label="Sticker contact sheet">
-      <figure>
-        <a href="original.png" aria-label="View Original at full resolution"><img src="original.png" width="1200" height="600" alt="Original Erosyn sticker"></a>
-        <figcaption><strong>Original</strong><span>4 × 2 in</span></figcaption>
+<body>
+  <main>
+    <header>
+      <div class="intro">
+        <p class="eyebrow">Merch / Stickers</p>
+        <h1>Erosyn stickers</h1>
+        <p class="lede">Twelve die-cut stickers. Full-resolution PNG and SVG for every design.</p>
+      </div>
+      <div class="brand">
+        <button type="button" hidden></button>
+        <img class="mark" src="/erosyn/01-logos/svg/erosyn-logo-wordmark-white-v01.svg" alt="" width="1405" height="888">
+      </div>
+    </header>
+    <div class="toolbar">
+      <fieldset class="filters">
+        <legend class="visually-hidden">Filter designs</legend>
+        <label><input type="radio" name="set" value="all" checked> All 12</label>
+        <label><input type="radio" name="set" value="qr"> QR</label>
+        <label><input type="radio" name="set" value="die"> Die-cut</label>
+        <label><input type="radio" name="set" value="strip"> Strips</label>
+      </fieldset>
+      <a class="pack" href="erosyn-sticker-pack.zip" download aria-label="Download the sticker pack, a zip of all 12 PNGs and SVGs">Download pack</a>
+    </div>
+    <p class="hint">Sizes include the white border. The four QR codes open <a href="/links/">erosynmusic.com/links</a>. PNGs are 800 pixels per inch.</p>
+    <section class="sheet" aria-label="Sticker contact sheet">
+      <figure data-set="qr">
+        <div class="well">
+          <picture>
+            <source srcset="web/01-signal.avif" type="image/avif">
+            <source srcset="web/01-signal.webp" type="image/webp">
+            <img src="web/01-signal.webp" width="1000" height="500" alt="Signal sticker. Black label with the Erosyn wordmark and a QR code, 4 by 2 inches." decoding="async" fetchpriority="high">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">01</span><strong>Signal</strong><span class="size">4 × 2 in</span></div>
+          <p class="note">Replaces Original</p>
+          <div class="files">
+            <a href="01-signal.png" download="erosyn-01-signal.png" aria-label="Download Signal PNG">PNG</a>
+            <a href="01-signal.svg" download="erosyn-01-signal.svg" aria-label="Download Signal SVG">SVG</a>
+          </div>
+        </figcaption>
       </figure>
-      <figure>
-        <a href="red-ticket.png" aria-label="View Red Ticket at full resolution"><img src="red-ticket.png" width="1200" height="600" alt="Red Ticket Erosyn sticker"></a>
-        <figcaption><strong>Red Ticket</strong><span>4 × 2 in</span></figcaption>
+      <figure data-set="qr">
+        <div class="well">
+          <picture>
+            <source srcset="web/02-red-ticket.avif" type="image/avif">
+            <source srcset="web/02-red-ticket.webp" type="image/webp">
+            <img src="web/02-red-ticket.webp" width="1000" height="500" alt="Red Ticket sticker. Red ticket with notches, the Erosyn wordmark, and a QR code, 4 by 2 inches." decoding="async">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">02</span><strong>Red Ticket</strong><span class="size">4 × 2 in</span></div>
+          <p class="note">Replaces Red Ticket</p>
+          <div class="files">
+            <a href="02-red-ticket.png" download="erosyn-02-red-ticket.png" aria-label="Download Red Ticket PNG">PNG</a>
+            <a href="02-red-ticket.svg" download="erosyn-02-red-ticket.svg" aria-label="Download Red Ticket SVG">SVG</a>
+          </div>
+        </figcaption>
       </figure>
-      <figure>
-        <a href="night-poster.png" aria-label="View Night Poster at full resolution"><img src="night-poster.png" width="750" height="900" alt="Night Poster Erosyn sticker"></a>
-        <figcaption><strong>Night Poster</strong><span>2.5 × 3 in</span></figcaption>
+      <figure data-set="qr">
+        <div class="well">
+          <picture>
+            <source srcset="web/03-night-poster.avif" type="image/avif">
+            <source srcset="web/03-night-poster.webp" type="image/webp">
+            <img src="web/03-night-poster.webp" width="833" height="1000" alt="Night Poster sticker. Warehouse backdrop, red monogram, wordmark, and a QR code, 2.5 by 3 inches." decoding="async">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">03</span><strong>Night Poster</strong><span class="size">2.5 × 3 in</span></div>
+          <p class="note">Replaces Night Poster</p>
+          <div class="files">
+            <a href="03-night-poster.png" download="erosyn-03-night-poster.png" aria-label="Download Night Poster PNG">PNG</a>
+            <a href="03-night-poster.svg" download="erosyn-03-night-poster.svg" aria-label="Download Night Poster SVG">SVG</a>
+          </div>
+        </figcaption>
       </figure>
-      <figure>
-        <a href="bone-label.png" aria-label="View Bone Label at full resolution"><img src="bone-label.png" width="1050" height="525" alt="Bone Label Erosyn sticker"></a>
-        <figcaption><strong>Bone Label</strong><span>3.5 × 1.75 in</span></figcaption>
+      <figure data-set="qr">
+        <div class="well">
+          <picture>
+            <source srcset="web/04-bone-label.avif" type="image/avif">
+            <source srcset="web/04-bone-label.webp" type="image/webp">
+            <img src="web/04-bone-label.webp" width="1000" height="500" alt="Bone Label sticker. Bone-white label with the Erosyn wordmark and a QR code, 3.5 by 1.75 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">04</span><strong>Bone Label</strong><span class="size">3.5 × 1.75 in</span></div>
+          <p class="note">Replaces Bone Label</p>
+          <div class="files">
+            <a href="04-bone-label.png" download="erosyn-04-bone-label.png" aria-label="Download Bone Label PNG">PNG</a>
+            <a href="04-bone-label.svg" download="erosyn-04-bone-label.svg" aria-label="Download Bone Label SVG">SVG</a>
+          </div>
+        </figcaption>
       </figure>
-  </section>
-</main></body>
+      <figure data-set="die">
+        <div class="well">
+          <picture>
+            <source srcset="web/05-monogram.avif" type="image/avif">
+            <source srcset="web/05-monogram.webp" type="image/webp">
+            <img src="web/05-monogram.webp" width="693" height="1000" alt="Monogram sticker. Red Erosyn monogram with a white die-cut border, 2.46 by 3.55 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">05</span><strong>Monogram</strong><span class="size">2.46 × 3.55 in</span></div>
+          <p class="note">Contour cut</p>
+          <div class="files">
+            <a href="05-monogram.png" download="erosyn-05-monogram.png" aria-label="Download Monogram PNG">PNG</a>
+            <a href="05-monogram.svg" download="erosyn-05-monogram.svg" aria-label="Download Monogram SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="die">
+        <div class="well">
+          <picture>
+            <source srcset="web/06-wordmark.avif" type="image/avif">
+            <source srcset="web/06-wordmark.webp" type="image/webp">
+            <img src="web/06-wordmark.webp" width="1000" height="667" alt="Wordmark sticker. Erosyn wordmark with a white die-cut border, 3.95 by 2.64 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">06</span><strong>Wordmark</strong><span class="size">3.95 × 2.64 in</span></div>
+          <p class="note">Contour cut</p>
+          <div class="files">
+            <a href="06-wordmark.png" download="erosyn-06-wordmark.png" aria-label="Download Wordmark PNG">PNG</a>
+            <a href="06-wordmark.svg" download="erosyn-06-wordmark.svg" aria-label="Download Wordmark SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="die">
+        <div class="well">
+          <picture>
+            <source srcset="web/07-black-rose.avif" type="image/avif">
+            <source srcset="web/07-black-rose.webp" type="image/webp">
+            <img src="web/07-black-rose.webp" width="674" height="1000" alt="Black Rose sticker. Red rose with a white die-cut border, 2.28 by 3.38 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">07</span><strong>Black Rose</strong><span class="size">2.28 × 3.38 in</span></div>
+          <p class="note">Contour cut</p>
+          <div class="files">
+            <a href="07-black-rose.png" download="erosyn-07-black-rose.png" aria-label="Download Black Rose PNG">PNG</a>
+            <a href="07-black-rose.svg" download="erosyn-07-black-rose.svg" aria-label="Download Black Rose SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="die">
+        <div class="well">
+          <picture>
+            <source srcset="web/08-scorcher.avif" type="image/avif">
+            <source srcset="web/08-scorcher.webp" type="image/webp">
+            <img src="web/08-scorcher.webp" width="836" height="1000" alt="Scorcher sticker. A speaker in flames with the word Scorcher, 3.23 by 3.86 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">08</span><strong>Scorcher</strong><span class="size">3.23 × 3.86 in</span></div>
+          <p class="note">Contour cut</p>
+          <div class="files">
+            <a href="08-scorcher.png" download="erosyn-08-scorcher.png" aria-label="Download Scorcher PNG">PNG</a>
+            <a href="08-scorcher.svg" download="erosyn-08-scorcher.svg" aria-label="Download Scorcher SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="die">
+        <div class="well">
+          <picture>
+            <source srcset="web/09-early-seal.avif" type="image/avif">
+            <source srcset="web/09-early-seal.webp" type="image/webp">
+            <img src="web/09-early-seal.webp" width="1000" height="1000" alt="Early Seal sticker. A circle reading don't worry, you're early, around the monogram, 3 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">09</span><strong>Early Seal</strong><span class="size">3 in circle</span></div>
+          <p class="note">Circle</p>
+          <div class="files">
+            <a href="09-early-seal.png" download="erosyn-09-early-seal.png" aria-label="Download Early Seal PNG">PNG</a>
+            <a href="09-early-seal.svg" download="erosyn-09-early-seal.svg" aria-label="Download Early Seal SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="strip">
+        <div class="well">
+          <picture>
+            <source srcset="web/10-transport.avif" type="image/avif">
+            <source srcset="web/10-transport.webp" type="image/webp">
+            <img src="web/10-transport.webp" width="1000" height="312" alt="Transport sticker. A wide bar with position, mode, tempo, and the wordmark, 4 by 1.25 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">10</span><strong>Transport</strong><span class="size">4 × 1.25 in</span></div>
+          <p class="note">Strip</p>
+          <div class="files">
+            <a href="10-transport.png" download="erosyn-10-transport.png" aria-label="Download Transport PNG">PNG</a>
+            <a href="10-transport.svg" download="erosyn-10-transport.svg" aria-label="Download Transport SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="strip">
+        <div class="well">
+          <picture>
+            <source srcset="web/11-caution-heavy-bass.avif" type="image/avif">
+            <source srcset="web/11-caution-heavy-bass.webp" type="image/webp">
+            <img src="web/11-caution-heavy-bass.webp" width="1000" height="667" alt="Heavy Bass sticker. Amber caution label reading caution, heavy bass, 3 by 2 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">11</span><strong>Heavy Bass</strong><span class="size">3 × 2 in</span></div>
+          <p class="note">Road-case label</p>
+          <div class="files">
+            <a href="11-caution-heavy-bass.png" download="erosyn-11-caution-heavy-bass.png" aria-label="Download Heavy Bass PNG">PNG</a>
+            <a href="11-caution-heavy-bass.svg" download="erosyn-11-caution-heavy-bass.svg" aria-label="Download Heavy Bass SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+      <figure data-set="strip">
+        <div class="well">
+          <picture>
+            <source srcset="web/12-waveform-strip.avif" type="image/avif">
+            <source srcset="web/12-waveform-strip.webp" type="image/webp">
+            <img src="web/12-waveform-strip.webp" width="1000" height="250" alt="Waveform sticker. Wordmark and a red waveform on a long strip, 5 by 1.25 inches." decoding="async" loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <div class="meta"><span class="num">12</span><strong>Waveform</strong><span class="size">5 × 1.25 in</span></div>
+          <p class="note">Bumper strip</p>
+          <div class="files">
+            <a href="12-waveform-strip.png" download="erosyn-12-waveform-strip.png" aria-label="Download Waveform PNG">PNG</a>
+            <a href="12-waveform-strip.svg" download="erosyn-12-waveform-strip.svg" aria-label="Download Waveform SVG">SVG</a>
+          </div>
+        </figcaption>
+      </figure>
+    </section>
+    <footer>
+      <p>Finding beauty in the dark.</p>
+      <p>© 2026 Erosyn · <a href="/">erosynmusic.com</a></p>
+    </footer>
+  </main>
+</body>
 </html>
