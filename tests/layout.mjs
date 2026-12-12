@@ -107,10 +107,11 @@ try {
   const links = await browser.newPage({ viewport: { width: 375, height: 667 } });
   await links.goto(origin + '/links/');
   const profiles = links.getByRole('navigation', { name: 'Artist profiles' }).getByRole('link');
-  assert.equal(await profiles.count(), 4);
-  assert.ok((await profiles.first().boundingBox()).y + 52 <= 667);
+  assert.equal(await profiles.count(), 2);
   for (const link of await profiles.all()) assert.ok((await link.boundingBox()).height >= 48);
-  const theme = links.getByRole('button');
+  const soundcloud = await links.getByRole('link', { name: /Tracks & mixes on SoundCloud/ }).boundingBox();
+  assert.ok(soundcloud.y + soundcloud.height <= 667, 'SoundCloud row is on the first screen');
+  const theme = links.getByRole('button', { name: /mode/ });
   const before = await theme.textContent();
   await theme.click();
   assert.notEqual(await theme.textContent(), before);

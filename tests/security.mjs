@@ -147,9 +147,14 @@ try {
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await collect();
 
+    await page.goto(`${origin}/links/?src=sticker`);
+    await page.waitForFunction(() => document.querySelector('#sigil-fill'));
+    await page.getByRole('link', { name: 'Play Scorcher on Spotify' }).focus();
+    await collect();
+
     assert.deepEqual(violations, [], 'no CSP violations');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide, rhythm machine and stage loop run with zero CSP violations`);
+    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide, rhythm machine, stage loop and links page run with zero CSP violations`);
     await context.close();
   }
 } finally {
