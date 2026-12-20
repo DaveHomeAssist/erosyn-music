@@ -28,3 +28,4 @@ jobs:
       - run: node tests/security.mjs
       - run: node tests/layout.mjs
       - run: node tests/links.mjs
+      - run: node tests/player-fallback.mjs
