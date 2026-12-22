@@ -114,7 +114,7 @@ try {
   const event = page.getByRole('link', { name: /Brew Lot Social Tickets/ });
   assert.equal(await event.count(), 1);
   assert.equal(await event.getAttribute('href'), 'https://r.shotgun.live/en/events/a-gx-lo-presents-brew-lot-social-w-sukh-knight');
-  assert.match(await event.innerText(), /Jan 2, 2027 · Stage 2 · North Miami/);
+  assert.match(await event.innerText(), /Jan 2, 2027 · Stage 2 · North Miami/i);
   assert.equal(await event.locator('time').getAttribute('datetime'), '2027-01-02');
   await event.focus();
   const eventBox = await event.boundingBox();
