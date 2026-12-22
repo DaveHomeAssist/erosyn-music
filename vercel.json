@@ -96,6 +96,16 @@
       "source": "/stickers/index.html",
       "destination": "/stickers/",
       "permanent": true
+    },
+    {
+      "source": "/music/fairly-odd-vip",
+      "destination": "/music/fairly-odd-vip/",
+      "permanent": true
+    },
+    {
+      "source": "/music/fairly-odd-vip/index.html",
+      "destination": "/music/fairly-odd-vip/",
+      "permanent": true
     }
   ],
   "headers": [
@@ -175,6 +185,10 @@
     {
       "source": "/stickers/",
       "destination": "/stickers/index.html"
+    },
+    {
+      "source": "/music/fairly-odd-vip/",
+      "destination": "/music/fairly-odd-vip/index.html"
     }
   ]
 }
