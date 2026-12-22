@@ -19,7 +19,7 @@ assert.match(motion, /matchMedia/);
 assert.match(motion, /prefers-reduced-motion: reduce/);
 assert.match(motion, /fromTo/);
 assert.match(motion, /drawSVG/);
-assert.equal(html.includes('Brew Lot') || html.includes('American Grime'), false);
+assert.equal((html.match(/data-click="brew-lot-social-tickets"/g) || []).length, 1);
 
 const root = process.cwd();
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2' };
@@ -111,8 +111,17 @@ try {
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sigil-fill')).fill), 'rgb(158, 0, 24)');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-click="profile-soundcloud"]')).color), 'rgb(5, 5, 5)');
 
-  const text = await page.locator('body').innerText();
-  assert.doesNotMatch(text, /brew lot|american grime|upcoming/i);
+  const event = page.getByRole('link', { name: /Brew Lot Social Tickets/ });
+  assert.equal(await event.count(), 1);
+  assert.equal(await event.getAttribute('href'), 'https://r.shotgun.live/en/events/a-gx-lo-presents-brew-lot-social-w-sukh-knight');
+  assert.match(await event.innerText(), /Jan 2, 2027 · Stage 2 · North Miami/);
+  assert.equal(await event.locator('time').getAttribute('datetime'), '2027-01-02');
+  await event.focus();
+  const eventBox = await event.boundingBox();
+  assert.ok(eventBox.height >= 48);
+  await event.click();
+  const tracked = await page.evaluate(() => window.__events.at(-1)[1].data);
+  assert.equal(tracked.destination, 'brew-lot-social-tickets');
   await page.setViewportSize({ width: 320, height: 700 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await context.close();
