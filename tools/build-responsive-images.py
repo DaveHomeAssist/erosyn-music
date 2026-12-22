@@ -37,6 +37,9 @@ def main():
     variants(WEB / "erosyn-wordmark-black-800.png", [160, 320, 480], "erosyn-wordmark-black", "logo")
     variants(WEB / "erosyn-icon-red-192.png", [64, 96], "erosyn-icon-red", "logo")
     variants(WEB / "releases" / "scorcher.jpg", [96, 160, 240, 400, 500], "scorcher", "photo")
+    variants(WEB / "releases" / "fairly-odd-vip.jpg", [240, 400, 500], "fairly-odd-vip", "photo")
+    variants(WEB / "releases" / "a-fairly-odd-vip.jpg", [256], "a-fairly-odd-vip", "photo")
+    variants(WEB / "scorcher-visualizer-1280.jpg", [640, 960, 1280], "scorcher-visualizer", "photo")
     variants(WEB / "erosyn-press-photo-square-1000.jpg", [480, 800, 1000], "erosyn-press-photo-square", "photo")
 
     avatar = Image.open(ROOT / "erosyn/03-social/avatars/erosyn-avatar-icon-redglow-1200-v01.png").convert("RGBA")

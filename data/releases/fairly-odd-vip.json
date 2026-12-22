@@ -1,0 +1,39 @@
+{
+  "slug": "fairly-odd-vip",
+  "status": "live",
+  "title": "A Fairly Odd VIP",
+  "catalogTitle": "A Fairly Odd VIP",
+  "eyebrow": "VIP · SoundCloud",
+  "genre": "Bass music",
+  "releaseDate": "2026-12-10",
+  "releaseTime": null,
+  "timeZone": null,
+  "duration": "3:36",
+  "summary": "Bringing the magic back to close out 2026.",
+  "description": "Listen to A Fairly Odd VIP from Miami bass producer Erosyn on SoundCloud.",
+  "cover": "erosyn/web/releases/fairly-odd-vip.jpg",
+  "coverAlt": "A Fairly Odd VIP cover",
+  "listenLabel": "Listen on SoundCloud",
+  "links": {
+    "presave": null,
+    "spotify": null,
+    "appleMusic": null,
+    "soundcloud": "https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download"
+  },
+  "todo": [],
+  "coverVariants": {
+    "prefix": "/erosyn/web/fairly-odd-vip",
+    "widths": [
+      240,
+      400,
+      500
+    ]
+  },
+  "social": {
+    "src": "erosyn/web/fairly-odd-vip-social-1200x630.jpg",
+    "size": [
+      1200,
+      630
+    ]
+  }
+}
