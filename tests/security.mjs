@@ -134,15 +134,42 @@ try {
     // Stage screen loop: runs under the same policy, fits the viewport without page scroll.
     await page.goto(`${origin}/stage/`);
     await page.waitForFunction(() => window.erosynStage);
-    await page.evaluate(() => window.erosynStage.seek(window.erosynStage.PHASES.idle.start + 500));
-    const stageFit = await page.evaluate(() => {
+    const stageAt = (phase, offset) => page.evaluate(([name, ms]) => {
+      window.erosynStage.seek(window.erosynStage.PHASES[name].start + ms);
+      const seen = (selector) => [...document.querySelectorAll(selector)].filter((el) => getComputedStyle(el).visibility === 'visible' && Number(getComputedStyle(el).opacity) > 0).length;
       const box = document.getElementById('stage').getBoundingClientRect();
-      return { scroll: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+      const field = document.querySelector('.field').getBoundingClientRect();
+      return { e: seen('#e-core'), eBands: seen('#tear-e .band') > 0, word: seen('#wordmark'), wordBands: seen('#tear-word .band') > 0,
+        scroll: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
         inside: box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1,
-        ratio: Math.abs(box.width / box.height - 16 / 9) < .01,
-        wordmark: Number(getComputedStyle(document.getElementById('wordmark')).opacity) };
-    });
-    assert.deepEqual(stageFit, { scroll: true, inside: true, ratio: true, wordmark: 1 }, 'stage loop fits 16:9 inside the viewport and locks the wordmark');
+        ratio: Math.abs(box.width / box.height - 16 / 9) < .01, covers: field.width === innerWidth && field.height === innerHeight };
+    }, [phase, offset]);
+    const fits = { scroll: true, inside: true, ratio: true, covers: true };
+    assert.deepEqual(await stageAt('glitch', 300), { e: 0, eBands: true, word: 0, wordBands: false, ...fits }, 'the glitch tears the E before Lock');
+    assert.deepEqual(await stageAt('idle', 500), { e: 1, eBands: false, word: 0, wordBands: false, ...fits }, 'the E locks whole');
+    assert.deepEqual(await stageAt('wordmark', 1000), { e: 0, eBands: false, word: 1, wordBands: false, ...fits }, 'the wordmark holds whole');
+    // Clean loop: the last frame and the first frame are the same picture.
+    // The key hints show for two seconds after the mouse moves, so wait them out first.
+    await page.waitForFunction(() => !document.body.classList.contains('pointer') && getComputedStyle(document.querySelector('.hint')).opacity === '0');
+    await stageAt('empty', 470);
+    const lastFrame = await page.screenshot();
+    await page.evaluate(() => window.erosynStage.seek(0));
+    const firstFrame = await page.screenshot();
+    const compare = await context.newPage();
+    const seam = await compare.evaluate(async (frames) => {
+      const [a, b] = await Promise.all(frames.map(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+        const draw = canvas.getContext('2d');
+        draw.drawImage(image, 0, 0);
+        return draw.getImageData(0, 0, image.width, image.height).data;
+      }));
+      return a.reduce((most, value, i) => Math.max(most, Math.abs(value - b[i])), 0);
+    }, [lastFrame.toString('base64'), firstFrame.toString('base64')]);
+    await compare.close();
+    assert.ok(seam <= 1, `the stage loop ends on the frame it starts on (largest channel difference ${seam} of 255; 1 is renderer rounding)`);
     await page.keyboard.press('t');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await collect();

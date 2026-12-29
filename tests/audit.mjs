@@ -178,6 +178,10 @@ assert.ok(contrast(firstV02['--bloodline-red'], firstV02['--bone-white']) >= 4.5
 const stage = await readFile('stage/index.html', 'utf8');
 assert.match(stage, /name="robots" content="noindex, nofollow"/);
 assert.match(stage, /<script defer src="\/js\/stage-loop\.js"><\/script>/);
+for (const file of ['js/vendor/gsap/gsap.min.js', 'js/vendor/gsap/CustomEase.min.js']) {
+  assert.ok(stage.includes(`<script defer src="/${file}"></script>`), `stage loop loads ${file}`);
+  assert.match(await readFile(file, 'utf8'), /3\.15\.1/);
+}
 assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/stage/'), false, 'stage loop stays out of the sitemap');
 const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)');
 assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
