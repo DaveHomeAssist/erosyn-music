@@ -236,9 +236,15 @@
     else if (key === ' ') { event.preventDefault(); tl.paused(!tl.paused()); }
   });
 
-  // Show the cursor and key hints briefly after the mouse moves.
+  // Show the cursor and key hints briefly after a person moves the mouse. Browsers also send pointermove when the
+  // animation moves under a still cursor, so only a changed screen position counts. The first event sets the baseline.
   let idle;
-  addEventListener('pointermove', () => {
+  let last;
+  addEventListener('pointermove', ({ screenX, screenY }) => {
+    const moved = last && Math.hypot(screenX - last.screenX, screenY - last.screenY) > 2;
+    if (last && !moved) return;
+    last = { screenX, screenY };
+    if (!moved) return;
     document.body.classList.add('pointer');
     clearTimeout(idle);
     idle = setTimeout(() => document.body.classList.remove('pointer'), 2000);

@@ -149,7 +149,18 @@ try {
     assert.deepEqual(await stageAt('idle', 500), { e: 1, eBands: false, word: 0, wordBands: false, ...fits }, 'the E locks whole');
     assert.deepEqual(await stageAt('wordmark', 1000), { e: 0, eBands: false, word: 1, wordBands: false, ...fits }, 'the wordmark holds whole');
     // Clean loop: the last frame and the first frame are the same picture.
-    // The key hints show for two seconds after the mouse moves, so wait them out first.
+    // A still cursor over the moving loop never brings up the key hints; a real mouse move does.
+    const hints = () => page.evaluate(() => document.body.classList.contains('pointer'));
+    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !document.body.classList.contains('pointer') && getComputedStyle(document.querySelector('.hint')).opacity === '0');
+    await page.mouse.move(100, 100);
+    await page.waitForFunction(() => !document.body.classList.contains('pointer') && getComputedStyle(document.querySelector('.hint')).opacity === '0');
+    await page.evaluate(() => { for (let i = 0; i < 3; i += 1) dispatchEvent(new PointerEvent('pointermove', { screenX: 100, screenY: 100 })); });
+    await page.waitForFunction(() => !document.body.classList.contains('pointer') && getComputedStyle(document.querySelector('.hint')).opacity === '0');
+    await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { screenX: 100, screenY: 100 })));
+    assert.equal(await hints(), false, 'no hints from a still cursor');
+    await page.mouse.move(200, 200);
+    assert.equal(await hints(), true, 'hints show when the mouse moves');
     await page.waitForFunction(() => !document.body.classList.contains('pointer') && getComputedStyle(document.querySelector('.hint')).opacity === '0');
     await stageAt('empty', 470);
     const lastFrame = await page.screenshot();
