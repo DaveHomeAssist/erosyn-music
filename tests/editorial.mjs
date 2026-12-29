@@ -31,6 +31,7 @@ try {
         await page.waitForTimeout(200);
         const bounds = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight, cw: document.documentElement.clientWidth, ch: document.documentElement.clientHeight }));
         assert.ok(bounds.w <= bounds.cw && bounds.h <= bounds.ch, `${view} overflow at ${width}x${height}`);
+        if (view === 'home') assert.equal(await page.locator('#home [data-erosyn="bio"]').innerText(), copy.bio);
         if (view === 'about') {
           assert.match(await page.locator('#about').innerText(), /I'm Connor/);
           assert.ok((await page.locator('#about').innerText()).includes(copy.bio));

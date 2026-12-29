@@ -1732,6 +1732,13 @@
       text-underline-offset: .25em;
     }
 
+    .hero__bio {
+      max-width: 60ch;
+      margin-top: .85rem;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
     .hero__facts {
       display: flex;
       flex-wrap: wrap;
@@ -1768,6 +1775,12 @@
     @media (max-height: 760px) and (min-width: 1024px) {
       .app .hero__facts {
         display: none;
+      }
+
+      .hero__bio {
+        margin-top: .5rem;
+        font-size: .875rem;
+        line-height: 1.45;
       }
     }
 
@@ -5713,6 +5726,8 @@
                 <a data-erosyn-link="appleMusic" href="https://music.apple.com/us/album/scorcher/6821793136?i=6821793137" target="_blank" rel="noopener">Apple Music<span class="visually-hidden"> (opens in a new tab)</span></a>
                 <a data-erosyn-link="soundcloud" href="https://soundcloud.com/erosynmusic/scorcher" target="_blank" rel="noopener">SoundCloud<span class="visually-hidden"> (opens in a new tab)</span></a>
               </nav>
+
+              <p class="hero__bio" data-erosyn="bio">Fusing Miami aesthetics with dark, gritty bass music, Erosyn delivers energetic and cathartic sets that balance lightheartedness with intensity. Drawing influences from IDM, UK140 and American dubstep, he creates uniquely curated experiences that take listeners deep into his sonic world.</p>
 
               <!-- Returning visitors: offer the view they left off on. Filled from this device's storage only. -->
               <p class="resume" id="resume" hidden>
