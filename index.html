@@ -2129,6 +2129,25 @@
       border: 0;
     }
 
+    /* Shown in place of the player when SoundCloud reports an error or never answers. */
+    .deck__notice {
+      flex: none;
+      margin: 0 .9rem;
+      padding: .75rem .9rem;
+      border: 1px solid var(--muted);
+      border-left: 3px solid var(--warning-amber);
+      border-radius: var(--radius-sm);
+      background: var(--surface-raised);
+      color: var(--text);
+      font-size: .875rem;
+      line-height: 1.45;
+    }
+
+    .deck__notice:focus-visible {
+      outline: 2px solid var(--signal-red);
+      outline-offset: 2px;
+    }
+
     html:not(.js) #deck-play {
       display: none;
     }
@@ -3774,7 +3793,8 @@
       animation: confirm-flash var(--t-feedback) var(--ease-exit);
     }
 
-    .deck__player:not([hidden]) {
+    .deck__player:not([hidden]),
+    .deck__notice:not([hidden]) {
       animation: fade-in var(--t) var(--ease);
     }
 
@@ -4577,6 +4597,7 @@
         const progress = document.getElementById('deck-progress');
         const state = document.getElementById('deck-state');
         const live = document.getElementById('deck-live');
+        const notice = document.getElementById('deck-notice');
         const stacked = window.matchMedia('(max-width: 1023.98px)');
         const text = {
           index: document.getElementById('deck-index'),
@@ -4590,6 +4611,86 @@
         let current = buttons.find((item) => item.getAttribute('aria-pressed') === 'true') || buttons[0];
         let playerOn = false;
 
+        /* The widget posts {method: 'ready' | 'error'} to this page once its document loads.
+           'error' means SoundCloud cannot play the track (private, removed or region locked);
+           no answer at all means the frame was blocked or never loaded. Either way the deck
+           says so instead of claiming the player loaded. */
+        const WIDGET_ORIGIN = 'https://w.soundcloud.com';
+        const NO_ANSWER_MS = 15000;
+        let loading = null;
+        let answerTimer = 0;
+
+        const clearNotice = () => {
+          if (notice) {
+            notice.hidden = true;
+            notice.textContent = '';
+          }
+        };
+
+        const playerFailed = (reason) => {
+          if (!loading) {
+            return;
+          }
+          const { button, frame } = loading;
+          loading = null;
+          window.clearTimeout(answerTimer);
+          const hadFocus = document.activeElement === frame;
+          const message = reason === 'error'
+            ? `SoundCloud can't play ${button.dataset.title} here right now. Choose another track from the list.`
+            : `The SoundCloud player didn't respond. It may be blocked on this network or by a browser extension. Press Play here to try again.`;
+          player.hidden = true;
+          deck.classList.remove('is-playing');
+          if (reason !== 'error' && playButton) playButton.hidden = false;
+          if (state) state.textContent = reason === 'error' ? 'Unavailable' : 'No response';
+          if (notice) {
+            notice.textContent = message;
+            notice.hidden = false;
+            if (hadFocus) notice.focus();
+          }
+          if (live) live.textContent = message;
+        };
+
+        const playerReady = () => {
+          if (!loading) {
+            return;
+          }
+          const { button } = loading;
+          loading = null;
+          window.clearTimeout(answerTimer);
+          if (state) {
+            state.textContent = 'Player loaded';
+            pulse(state, 'is-confirm');
+          }
+          if (live) live.textContent = `${button.dataset.title} loaded in the SoundCloud player.`;
+        };
+
+        window.addEventListener('message', (event) => {
+          if (!loading || event.origin !== WIDGET_ORIGIN) {
+            return;
+          }
+          if (event.source !== loading.frame.contentWindow) {
+            return;
+          }
+          let data = event.data;
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data);
+            } catch (error) {
+              return;
+            }
+          }
+          const method = data && data.method;
+          if (method === 'error') {
+            playerFailed('error');
+          } else if (method === 'ready') {
+            /* An error can follow ready in the same burst, so let the queue drain first. */
+            const pending = loading;
+            window.setTimeout(() => {
+              if (loading === pending) playerReady();
+            }, 250);
+          }
+        });
+
         const widgetSrc = (url) => 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url)
           + '&color=%23ff1b1b&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false';
 
@@ -4597,28 +4698,32 @@
           if (!player) {
             return;
           }
-          let frame = player.querySelector('iframe');
-          if (!frame) {
-            frame = document.createElement('iframe');
-            frame.setAttribute('allow', 'autoplay; encrypted-media');
-            frame.setAttribute('scrolling', 'no');
-            player.appendChild(frame);
-          }
+          /* A fresh frame per load, so a message can only come from the track asked for. */
+          const old = player.querySelector('iframe');
+          const frame = document.createElement('iframe');
+          frame.setAttribute('allow', 'autoplay; encrypted-media');
+          frame.setAttribute('scrolling', 'no');
           frame.title = `SoundCloud player: ${button.dataset.title}`;
+          window.clearTimeout(answerTimer);
+          const attempt = { button, frame };
+          loading = attempt;
+          answerTimer = window.setTimeout(() => {
+            if (loading === attempt) playerFailed('timeout');
+          }, NO_ANSWER_MS);
           frame.src = widgetSrc(button.dataset.href);
+          if (old) old.replaceWith(frame);
+          else player.appendChild(frame);
+          clearNotice();
           player.hidden = false;
           if (wave) wave.hidden = true;
           if (progress) progress.hidden = true;
           if (playButton) playButton.hidden = true;
-          if (state) {
-            state.textContent = 'Player loaded';
-            pulse(state, 'is-confirm');
-          }
+          if (state) state.textContent = 'Loading player';
           deck.classList.add('is-playing');
           playerOn = true;
           remember({ lastTrack: trackSlug(button) });
           markNext(button);
-          if (live) live.textContent = `${button.dataset.title} loaded in the SoundCloud player.`;
+          if (live) live.textContent = `Loading ${button.dataset.title} in the SoundCloud player.`;
           if (moveFocus) {
             frame.focus();
           }
@@ -5972,6 +6077,7 @@
                 <span class="deck__playhead"><span class="mono">Cue</span></span>
               </div>
               <div class="deck__player" id="deck-player" hidden></div>
+              <p class="deck__notice" id="deck-notice" tabindex="-1" hidden></p>
 
               <div class="deck__progress mono" id="deck-progress" aria-hidden="true">
                 <span>0:00</span>
