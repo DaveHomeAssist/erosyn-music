@@ -35,6 +35,8 @@ const widget = (methods) => `<!doctype html><meta charset="utf-8"><title>widget 
   methods.map((method) => `parent.postMessage(JSON.stringify({widgetId:'fixture',method:'${method}',value:null}),'*');`).join('')
 }</script>`;
 const FIXTURES = { ok: ['ready'], error: ['ready', 'error'], silent: [] };
+/* Ready first, then an error a second later, as when playback fails after the widget loads. */
+const lateError = `<!doctype html><meta charset="utf-8"><title>widget fixture</title><p>fixture</p><script>parent.postMessage(JSON.stringify({widgetId:'fixture',method:'ready',value:null}),'*');setTimeout(()=>parent.postMessage(JSON.stringify({widgetId:'fixture',method:'error',value:null}),'*'),1000);</script>`;
 
 const deckState = (page) => page.evaluate(() => {
   const $ = (id) => document.getElementById(id);
@@ -68,7 +70,7 @@ try {
     const track = new URL(route.request().url()).searchParams.get('url') || '';
     const mode = modeFor(track);
     if (mode === 'abort') return route.abort();
-    return route.fulfill({ contentType: 'text/html', body: widget(FIXTURES[mode]) });
+    return route.fulfill({ contentType: 'text/html', body: mode === 'late' ? lateError : widget(FIXTURES[mode]) });
   });
   await context.route(/github\.io|vercel|insights/, (route) => route.fulfill({ status: 404, body: '' }));
 
@@ -151,12 +153,32 @@ try {
     assert.equal(s.noticeHidden, false);
     assert.match(s.notice, /didn't respond/);
     assert.equal(s.playHidden, false, `${mode}: Play here is offered again`);
+    assert.equal(await page.locator('#deck-player iframe').count(), 0, `${mode}: the timed-out frame is unloaded`);
     current = 'ok';
     await page.locator('#deck-play').click();
     await settle(page);
     const retry = await deckState(page);
     assert.equal(retry.state, 'Player loaded', `${mode}: retry recovers`);
     assert.equal(retry.noticeHidden, true);
+    assert.deepEqual(errors, []);
+    await page.close();
+    checks++;
+  }
+
+  // 4b. An error that arrives well after ready still replaces the player, and the frame is unloaded.
+  {
+    modeFor = () => 'late';
+    const { page, errors } = await open();
+    await pick(page, 'scorcher');
+    await page.locator('#deck-play').click();
+    await settle(page, 400);
+    assert.equal((await deckState(page)).state, 'Player loaded', 'ready is shown first');
+    await settle(page, 1500);
+    await page.waitForTimeout(1200);
+    const s = await deckState(page);
+    assert.equal(s.state, 'Unavailable', 'a late error is still handled');
+    assert.equal(s.noticeHidden, false);
+    assert.equal(await page.locator('#deck-player iframe').count(), 0, 'the failed frame is unloaded');
     assert.deepEqual(errors, []);
     await page.close();
     checks++;
@@ -202,4 +224,4 @@ try {
   await browser.close();
   server.close();
 }
-console.log(`PASS player fallback: ${checks} checks (ready, error with focus and recovery, no answer and aborted with retry, spoofed message ignored, contrast in both themes); cards and URLs unchanged`);
+console.log(`PASS player fallback: ${checks} checks (ready, error with focus and recovery, late error after ready, no answer and aborted with retry and unload, spoofed message ignored, contrast in both themes); cards and URLs unchanged`);

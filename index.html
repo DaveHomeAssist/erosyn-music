@@ -4614,10 +4614,11 @@
         /* The widget posts {method: 'ready' | 'error'} to this page once its document loads.
            'error' means SoundCloud cannot play the track (private, removed or region locked);
            no answer at all means the frame was blocked or never loaded. Either way the deck
-           says so instead of claiming the player loaded. */
+           says so instead of claiming the player loaded. An error can also come after ready,
+           so the current frame keeps being heard until it is replaced or removed. */
         const WIDGET_ORIGIN = 'https://w.soundcloud.com';
         const NO_ANSWER_MS = 15000;
-        let loading = null;
+        let active = null;
         let answerTimer = 0;
 
         const clearNotice = () => {
@@ -4628,13 +4629,15 @@
         };
 
         const playerFailed = (reason) => {
-          if (!loading) {
+          if (!active) {
             return;
           }
-          const { button, frame } = loading;
-          loading = null;
+          const { button, frame } = active;
+          active = null;
           window.clearTimeout(answerTimer);
           const hadFocus = document.activeElement === frame;
+          /* Removing the frame unloads it, so a late or failed widget can never play behind the notice. */
+          frame.remove();
           const message = reason === 'error'
             ? `SoundCloud can't play ${button.dataset.title} here right now. Choose another track from the list.`
             : `The SoundCloud player didn't respond. It may be blocked on this network or by a browser extension. Press Play here to try again.`;
@@ -4651,11 +4654,11 @@
         };
 
         const playerReady = () => {
-          if (!loading) {
+          if (!active || active.ready) {
             return;
           }
-          const { button } = loading;
-          loading = null;
+          const { button } = active;
+          active.ready = true;
           window.clearTimeout(answerTimer);
           if (state) {
             state.textContent = 'Player loaded';
@@ -4665,10 +4668,10 @@
         };
 
         window.addEventListener('message', (event) => {
-          if (!loading || event.origin !== WIDGET_ORIGIN) {
+          if (!active || event.origin !== WIDGET_ORIGIN) {
             return;
           }
-          if (event.source !== loading.frame.contentWindow) {
+          if (event.source !== active.frame.contentWindow) {
             return;
           }
           let data = event.data;
@@ -4682,11 +4685,11 @@
           const method = data && data.method;
           if (method === 'error') {
             playerFailed('error');
-          } else if (method === 'ready') {
+          } else if (method === 'ready' && !active.ready) {
             /* An error can follow ready in the same burst, so let the queue drain first. */
-            const pending = loading;
+            const pending = active;
             window.setTimeout(() => {
-              if (loading === pending) playerReady();
+              if (active === pending) playerReady();
             }, 250);
           }
         });
@@ -4705,10 +4708,10 @@
           frame.setAttribute('scrolling', 'no');
           frame.title = `SoundCloud player: ${button.dataset.title}`;
           window.clearTimeout(answerTimer);
-          const attempt = { button, frame };
-          loading = attempt;
+          const attempt = { button, frame, ready: false };
+          active = attempt;
           answerTimer = window.setTimeout(() => {
-            if (loading === attempt) playerFailed('timeout');
+            if (active === attempt && !attempt.ready) playerFailed('timeout');
           }, NO_ANSWER_MS);
           frame.src = widgetSrc(button.dataset.href);
           if (old) old.replaceWith(frame);
