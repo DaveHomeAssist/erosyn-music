@@ -41,7 +41,8 @@ Same pattern as `new-bethlehem-editor`. Connor edits in the private repo **DaveH
 - `python3 tools/fill-release.py <slug> --status presave|live ...` fills a record, builds the cover derivatives and a 1200x630 social card, and runs `tools/build-release-pages.py` (page at `/music/<slug>/`, sitemap entry, Vercel routes) and `tools/build-search-pages.py`. Nothing is written if validation fails. Adding the homepage release card is still a manual step.
 - `python3 tools/build-release-pages.py --preview <slug>` renders a noindex draft under `.preview/` (ignored by Git and Vercel) for review while a record is staged. `tests/search-pages.mjs` runs both builders with `--check` and confirms staged releases are not served.
 - Scorcher stays built from `erosyn/02-press-kit/press-copy.json`; all landing pages share `tools/site_template.py`.
-- Staged now: `dance-remaster` (see its `todo` list).
+- Live now: `fairly-odd-vip` at `/music/fairly-odd-vip/` (SoundCloud only; the page says Listen on SoundCloud). Staged now: `dance-remaster` (see its `todo` list).
+- `/music/scorcher/` and `/press/` show the Scorcher visualizer still from `erosyn/web/scorcher-visualizer-1280.jpg` plus versioned AVIF/WebP copies.
 
 ## Press sheet
 The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF and Markdown bio with `tools/build-press-sheet.py`; render the PDF to its matching PNG. Update the existing release ZIP when changing pack assets.
@@ -56,6 +57,7 @@ The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF an
 - 2026-12-01: repository renamed from `sap-music` to `erosyn-music`; Connor's editor set up in `erosyn-editor`, matching `new-bethlehem-editor`.
 - 2026-12-01: the rhythm machine's AI classifier is on in production. Pull request 18 added its 503 note; with both Vercel variables set, a request without the token gets 401 instead of 503. A real AI match with the owner's token has not been tested yet.
 - 2026-12-11: A Fairly Odd VIP added to the Music view at 02 (SoundCloud, free download, 3:36; posted 2026-12-10 22:58 UTC). A Fairly Odd Flip's card is hidden inside an HTML comment in `index.html` with restore steps, so the list does not show both.
+- 2026-12-22: `/music/fairly-odd-vip/` landing page, catalog link from `/music/`, and Scorcher visualizer stills on `/music/scorcher/` and `/press/`.
 
 ## Follow-ups
 - The old SAP HTML pages are retired redirects. Their unused CSS is retained as history-adjacent assets; do not reintroduce the old copy.

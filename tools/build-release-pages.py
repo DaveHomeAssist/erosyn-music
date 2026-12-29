@@ -55,6 +55,8 @@ def links_of(record, preview=False):
         out.append(("Pre-save", links["presave"]))
     for label, key, _ in PLATFORMS:
         if links.get(key):
+            if key == "soundcloud" and record.get("listenLabel"):
+                label = record["listenLabel"]
             out.append((label, links[key]))
     if preview and not out:
         out.append(("[needed: pre-save or streaming links]", "#"))

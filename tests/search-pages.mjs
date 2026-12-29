@@ -63,9 +63,12 @@ const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
+  const desktop = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  const desktopPage = await desktop.newPage();
   const home = await page.goto(origin);
   assert.equal(home.status(), 200);
   for (const [path] of pages.slice(0, 3)) assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  assert.ok(await page.locator('a[href="https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download"]').count() >= 1);
   const sitemap = await (await context.request.get(origin + '/sitemap.xml')).text();
   const titles = new Set();
   for (const [path, heading] of pages) {
@@ -80,17 +83,37 @@ try {
     const image = await page.locator('meta[property="og:image"]').getAttribute('content');
     assert.ok((await context.request.get(origin + new URL(image).pathname)).ok());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (path === '/music/') assert.equal(await page.locator('.catalog li').count(), 11);
+    const desktopResponse = await desktopPage.goto(origin + path);
+    assert.equal(desktopResponse.status(), 200);
+    assert.ok(await desktopPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (path === '/music/') {
+      assert.equal(await page.locator('.catalog li').count(), 11);
+      assert.equal(await page.locator('a[href="/music/fairly-odd-vip/"]').count(), 1);
+      assert.equal(await page.locator('a[href="https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download"]').count(), 0);
+    }
     if (path === '/music/scorcher/') {
       const recording = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
       assert.equal(recording.url, site + path);
       for (const platform of ['Spotify', 'Apple Music', 'SoundCloud']) {
         assert.ok(await page.getByRole('link', { name: platform, exact: true }).getAttribute('href'));
       }
+      const still = page.locator('img.still');
+      assert.equal(await still.getAttribute('src'), '/erosyn/web/scorcher-visualizer-1280.jpg');
+      assert.ok((await context.request.get(origin + '/erosyn/web/scorcher-visualizer-1280.jpg')).ok());
     }
     if (path === '/press/') {
       const pdf = await page.getByRole('link', { name: 'Press sheet (PDF)' }).getAttribute('href');
       assert.ok((await context.request.get(origin + pdf)).ok());
+      assert.equal(await page.locator('img.still').getAttribute('src'), '/erosyn/web/scorcher-visualizer-1280.jpg');
+    }
+    if (path === '/music/fairly-odd-vip/') {
+      assert.equal(await page.getByRole('link', { name: 'Listen on SoundCloud', exact: true }).getAttribute('href'),
+        'https://soundcloud.com/erosynmusic/a-fairly-odd-vip-free-download');
+      assert.match(await page.locator('main').innerText(), /Bringing the magic back to close out 2026/);
+      assert.match(await page.locator('main').innerText(), /December 10, 2026/);
+      assert.match(await page.locator('main').innerText(), /3:36/);
+      assert.match(await page.locator('.eyebrow').innerText(), /VIP · SoundCloud/);
+      assert.doesNotMatch(await page.locator('main').innerText(), /exclusive|free download|instant download|ungated/i);
     }
     console.log(`PASS ${path} loads without JavaScript with self-canonical and sitemap entry`);
   }

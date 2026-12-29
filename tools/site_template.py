@@ -35,6 +35,8 @@ CSS = """
   .lead { max-width: 64ch; color: #e0cbd1; }
   .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
   .art { width: min(100%, 28rem); border: 1px solid #784653; border-radius: .5rem; }
+  .visual { margin-top: clamp(2rem, 5vw, 3.5rem); }
+  .still { width: 100%; border: 1px solid #784653; border-radius: .5rem; }
   .actions { display: flex; flex-wrap: wrap; gap: .65rem; list-style: none; padding: 0; }
   .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .85rem; border: 1px solid #945363; border-radius: .35rem; font-weight: 650; }
   .actions a:hover { background: #3e1e29; }

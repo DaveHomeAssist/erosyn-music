@@ -44,6 +44,18 @@ scorcher_body = release_body({
 }, responsive(WEB + "scorcher", [240, 400, 500], WEB + "releases/scorcher.jpg", "Scorcher single cover", 500, 500,
               "(min-width: 44rem) 28rem, 90vw", 'class="art" fetchpriority="high"'))
 
+visualizer_alt = "Scorcher visualizer still: Erosyn wordmark, speaker cabinet and waveform on a dark stage"
+visualizer_still = responsive(
+    WEB + "scorcher-visualizer", [640, 960, 1280], WEB + "scorcher-visualizer-1280.jpg",
+    visualizer_alt, 1280, 720, "(min-width: 66rem) 66rem, calc(100vw - 2rem)", 'class="still"',
+)
+scorcher_body += f"""
+    <section class="visual">
+      <h2>Visualizer</h2>
+      <p class="lead">A still from the Scorcher visualizer.</p>
+      {visualizer_still}
+    </section>"""
+
 # Catalog rows link to a release's own landing page when it has one.
 release_pages = {RELEASE["title"]: "/music/scorcher/", **live_release_paths()}
 
@@ -77,7 +89,12 @@ press_body = f"""    <div class="split">
         <p><a href="/#contact">Open the inquiry form</a> · <a href="mailto:{escape(KIT["email"])}">{escape(KIT["email"])}</a></p>
       </div>
       {responsive(WEB + "erosyn-press-photo-square", [480, 800, 1000], press_photo, "Erosyn press portrait", 1000, 1000, "(min-width: 44rem) 28rem, 90vw", 'class="art"')}
-    </div>"""
+    </div>
+    <section class="visual">
+      <h2>Scorcher visualizer</h2>
+      <p class="lead">Press visual from the Scorcher visualizer. The debut single is on the <a href="/music/scorcher/">Scorcher page</a>.</p>
+      {visualizer_still}
+    </section>"""
 
 pages = {
     "/music/": page("/music/", "Erosyn Music | Tracks, Flips & DJ Sets",

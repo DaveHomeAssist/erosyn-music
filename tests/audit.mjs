@@ -22,6 +22,7 @@ const pages = [
   'erosyn/index.html',
   'music/index.html',
   'music/scorcher/index.html',
+  'music/fairly-odd-vip/index.html',
   'press/index.html',
   '404.html',
   'stage/index.html',
@@ -71,7 +72,7 @@ assert.equal(config.redirects.some((rule) => rule.has?.some((item) => item.value
 
 const live = [
   'index.html', 'drum-machine.html', 'erosyn/brand.html',
-  'music/index.html', 'music/scorcher/index.html', 'press/index.html', '404.html',
+  'music/index.html', 'music/scorcher/index.html', 'music/fairly-odd-vip/index.html', 'press/index.html', '404.html',
 ];
 for (const name of live) {
   const html = await readFile(name, 'utf8');
