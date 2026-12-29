@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="v02">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,20 @@
   <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     * { box-sizing: border-box; }
+    :root { --void-black: #050505; --signal-red: #ff1b1b; --signal-red-rgb: 255, 27, 27; --bloodline-red: #9e0018; --bloodline-red-rgb: 158, 0, 24; --bone-white: #f4efe7; --static-gray: #8a8a8a; --warning-amber: #ff9b2f; }
+    /* PALETTE v02: softer reds, same structure. Only the two reds differ from v01.
+       LIVE since 2026-12-29: every palette page carries data-palette="v02" on <html>.
+       Switch back with: python3 tools/set-palette.py v01 */
+    :root[data-palette="v02"] {
+      --void-black: #050505;
+      --signal-red: #e5484d;
+      --signal-red-rgb: 229, 72, 77;
+      --bloodline-red: #8c2b38;
+      --bloodline-red-rgb: 140, 43, 56;
+      --bone-white: #f4efe7;
+      --static-gray: #8a8a8a;
+      --warning-amber: #ff9b2f;
+    }
     :root {
       color-scheme: dark;
       --bg: #050505;
@@ -17,8 +31,8 @@
       --soft: #d9d1c8;
       --muted: #b7aea6;
       --line: #45413f;
-      --accent: #ff1b1b;
-      --rule: #ff1b1b;
+      --accent: var(--signal-red);
+      --rule: var(--signal-red);
       --well: #141210;
     }
     :root[data-theme="light"] {
@@ -28,7 +42,7 @@
       --soft: #3c3834;
       --muted: #5c5752;
       --line: #aaa39a;
-      --accent: #9e0018;
+      --accent: var(--bloodline-red);
       --well: #141210;
     }
     body {

@@ -142,29 +142,37 @@ for (const name of ['index.html', 'music/index.html']) {
   assert.equal(html.includes('SLOT:'), false, `${name} still has unfilled A Fairly Odd VIP slots (run tools/fill-fairly-odd-vip.py)`);
 }
 assert.ok((await readFile('erosyn/web/releases/a-fairly-odd-vip.jpg').catch(() => null)), 'A Fairly Odd VIP cover is missing (run tools/fill-fairly-odd-vip.py)');
-// Palette v02 layer: same token names as v01, switch off everywhere, unlocked values marked TODO.
-const homeCss = await readFile('index.html', 'utf8');
-const tokenBlock = (selector) => {
-  const start = homeCss.indexOf(`${selector} {`);
-  assert.ok(start > -1, `${selector} block exists`);
-  const body = homeCss.slice(start, homeCss.indexOf('}', start));
-  return Object.fromEntries([...body.matchAll(/(--[a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]));
-};
-const v01 = tokenBlock(':root');
+// Palette v02 is live. Every palette page carries the same v02 block, only the reds differ from v01,
+// text pairs keep AA contrast, and no page hardcodes a red outside the token blocks.
+const palettePages = ['index.html', 'drum-machine.html', 'stage/index.html', 'links/index.html', 'stickers/index.html', 'erosyn/brand.html'];
 const brandNames = ['--void-black', '--signal-red', '--bloodline-red', '--bone-white', '--static-gray', '--warning-amber'];
-const v02 = tokenBlock(':root[data-palette="v02"]');
-assert.deepEqual(Object.keys(v02).sort(), [...brandNames].sort(), 'v02 declares the same six brand tokens as v01');
-for (const name of brandNames) assert.ok(v01[name], `v01 declares ${name}`);
-const v02Body = homeCss.slice(homeCss.indexOf(':root[data-palette="v02"] {'));
-for (const name of brandNames) {
-  if (v02[name] === v01[name]) {
-    assert.match(v02Body.slice(0, v02Body.indexOf('}')), new RegExp(`${name}: #[0-9a-f]{6}; /\\* TODO\\(v02\\)`, 'i'), `${name} still copies v01 and must stay marked TODO(v02)`);
+const tokens = (body) => Object.fromEntries([...body.matchAll(/(--[a-z-]+):\s*(#[0-9a-f]{6}|\d+, \d+, \d+);/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+const triplet = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+let firstV02;
+for (const name of palettePages) {
+  const html = await readFile(name, 'utf8');
+  assert.match(html, /<html[^>]*data-palette="v02"/, `${name}: palette v02 is on (tools/set-palette.py)`);
+  const block = html.match(/:root\[data-palette="v02"\] \{([^}]*)\}/);
+  assert.ok(block, `${name} has the v02 block`);
+  const v02 = tokens(block[1]);
+  const v01 = tokens(html.slice(html.indexOf(':root {'), block.index));
+  firstV02 ??= v02;
+  assert.deepEqual(v02, firstV02, `${name}: same v02 values as the homepage`);
+  for (const token of brandNames) {
+    assert.ok(v01[token] && v02[token], `${name} declares ${token} in both palettes`);
+    assert.equal(v01[token] !== v02[token], token.endsWith('-red'), `${name}: only the reds change (${token})`);
   }
+  for (const red of ['--signal-red', '--bloodline-red']) {
+    for (const set of [v01, v02]) assert.equal(set[`${red}-rgb`], triplet(set[red]), `${name}: ${red}-rgb matches its hex`);
+  }
+  assert.equal((html.match(/ff1b1b|9e0018|rgba\(255, ?27, ?27|rgba\(158, ?0, ?24/gi) || []).length, 2, `${name}: v01 reds appear only in the v01 tokens`);
 }
-for (const name of [...live, 'stage/index.html', 'links/index.html', 'stickers/index.html']) {
-  const html = await readFile(name, 'utf8').catch(() => '');
-  assert.equal(/<html[^>]*data-palette=/.test(html), false, `${name}: the v02 palette switch stays off until Connor locks v02`);
-}
+assert.ok(contrast(firstV02['--signal-red'], firstV02['--void-black']) >= 4.5, 'signal red text on void (dark theme, buttons)');
+assert.ok(contrast(firstV02['--bloodline-red'], firstV02['--bone-white']) >= 4.5, 'bloodline red text on bone (light theme)');
 
 // Stage loop: unlisted. noindex in the page and the header, no sitemap entry, no inline script, no links from the site.
 const stage = await readFile('stage/index.html', 'utf8');
@@ -261,4 +269,4 @@ try {
   await new Promise((resolveClose) => stickerServer.close(resolveClose));
 }
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 switch off, stage loop unlisted, release slots filled, 12 stickers and downloads resolve');
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 live on 6 pages, stage loop unlisted, release slots filled, 12 stickers and downloads resolve');

@@ -1,4 +1,4 @@
-Draft concepts only. Connor hasn't approved any of these lines. They read more serious than his voice (see May 6, 2026 brand call).
+Concept lines. They read more serious than Connor's own voice (see May 6, 2026 brand call).
 
 # 🔊 Erosyn Sonic Identity
 

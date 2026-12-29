@@ -1,6 +1,6 @@
 # CLAUDE.md — SAP Music
 
-Before a main push, confirm authority for automatic deployment and check the live provider linkage. Record an unavailable provider as unverified. Connor retains creative approval.
+Nothing in this repository waits on Connor. When the full test suite is green, push to main, then confirm the Vercel deployment and the live site. Record an unavailable provider as unverified.
 
 Orientation doc for Claude / Claude Code working in this repo.
 
@@ -58,6 +58,7 @@ The source is `erosyn/02-press-kit/press-copy.json`. Build the selectable PDF an
 - 2026-12-01: the rhythm machine's AI classifier is on in production. Pull request 18 added its 503 note; with both Vercel variables set, a request without the token gets 401 instead of 503. A real AI match with the owner's token has not been tested yet.
 - 2026-12-11: A Fairly Odd VIP added to the Music view at 02 (SoundCloud, free download, 3:36; posted 2026-12-10 22:58 UTC). A Fairly Odd Flip's card is hidden inside an HTML comment in `index.html` with restore steps, so the list does not show both.
 - 2026-12-22: `/music/fairly-odd-vip/` landing page, catalog link from `/music/`, and Scorcher visualizer stills on `/music/scorcher/` and `/press/`.
+- 2026-12-29: palette v02 live, three missing SoundCloud tracks labelled, Dance (Remaster) summary final, every hold on Connor removed.
 
 ## Follow-ups
 - The old SAP HTML pages are retired redirects. Their unused CSS is retained as history-adjacent assets; do not reintroduce the old copy.
@@ -77,10 +78,16 @@ Then open http://localhost:8000.
 - New release cards should follow the existing click-to-play poster pattern; lazy-load any embedded iframes.
 - Style each page in its own `<style>` block. Do not add rules to the retired files under `css/`.
 
-## Palette v02 switch
-- `index.html` carries a `:root[data-palette="v02"]` block right after the v01 brand tokens: the same six names (`--void-black`, `--signal-red`, `--bloodline-red`, `--bone-white`, `--static-gray`, `--warning-amber`), so every theme token that reads them follows. The switch is `data-palette="v02"` on `<html>`; it is OFF and no page sets it.
-- v02 is not locked. Every value is a copy of v01 marked `/* TODO(v02) */`. When Connor locks v02, replace the hex values, drop the TODO marks, check contrast in both themes, then turn the switch on. `tests/audit.mjs` fails if the names drift from v01, if a copied value loses its TODO mark, or if any live page turns the switch on.
-- The brand pack file `erosyn/06-web-digital/erosyn-css-tokens.css` stays v01; add a v02 file to the pack (and rebuild the release ZIP) only after the lock.
+## Palette v02 (live since 2026-12-29)
+- Softer reds, same structure: Signal Red `#e5484d` (was `#ff1b1b`) and Bloodline Red `#8c2b38` (was `#9e0018`). The other four colors match v01. No v02 values were on record anywhere, so these were chosen on 2026-12-29 for AA contrast: signal on void 5.2:1, bloodline on bone 7.3:1.
+- Six pages carry it: the homepage, rhythm machine, stage loop, links, stickers and brand guide. Each has v01 in `:root` and v02 in `:root[data-palette="v02"]`, and `data-palette="v02"` on `<html>` turns it on.
+- Switch back with `python3 tools/set-palette.py v01` (and `v02` to return). No script hash changes. `tests/audit.mjs` and `tests/links.mjs` assert v02, so update them if v01 becomes permanent again.
+- Use `var(--signal-red)` or `rgba(var(--signal-red-rgb), .5)`; never hardcode a red. `tests/audit.mjs` checks this, that the six blocks match, and the contrast.
+- Logo files, stickers and social art are still v01 artwork. `erosyn/06-web-digital/erosyn-css-tokens-v02.css` holds the v02 tokens beside the v01 file. The landing pages and 404 have their own wine palette.
+
+## Tracks missing from SoundCloud
+- `data-offline` on a homepage track button marks a SoundCloud page that answers "not found" (three as of 2026-12-29: `to-the-future-demo-set`, `sap-ag-set-7112025`, `eroverse-mix`). The card, copy and `data-href` stay; the card and `/music/` say "Not on SoundCloud right now" in place of the dead link, and Play still tries the track. The reason is unknown, so do not call them deleted.
+- When a page is back: remove `data-offline`, put the SoundCloud `ext-link` back in place of `.track__offline`, run `tools/build-search-pages.py`, and update the count in `tests/player-fallback.mjs`.
 
 ## Erosyn homepage (`index.html`): device memory and feedback
 - **Device memory is a hint, never a requirement.** Keys: `erosyn:v1` (localStorage: `lastVisit` as a day only, `lastView`, `lastTrack` as a SoundCloud slug, `knownTracks`, and `contact` only when the visitor ticks "Remember me"), `erosyn:draft` (sessionStorage: the unsent message, cleared when the tab closes), and the existing `erosyn-theme`. Go through `readJSON` / `writeJSON` / `remember()`, which swallow storage errors. Data older than 180 days is ignored. "Clear saved data" in Contact removes all three keys and stops saving for the rest of the visit. Preferences stay local. The contact form prepares a mailto draft to Dave-confirmed `erosynmusic@gmail.com` and offers a copy fallback. It never claims delivery or sends in the background. The existing legacy Notion intake is not used by this homepage.

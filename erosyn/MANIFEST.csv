@@ -33,6 +33,7 @@ live,05-live-visuals/flyers,erosyn-flyer-template-11x17-v01.png,2200x3400,Flyer 
 live,05-live-visuals/stage-screens,erosyn-stage-screen-logo-1920x1080-v01.png,1920x1080,Stage screen logo,Live visual
 live,05-live-visuals/stage-screens,erosyn-vj-loop-still-warehouse-redline-1920x1080-v01.png,1920x1080,VJ still,Live visual
 web,06-web-digital,erosyn-css-tokens.css,n/a,Web color tokens,CSS variables
+web,06-web-digital,erosyn-css-tokens-v02.css,n/a,Web color tokens palette v02,CSS variables
 source,07-source-selects,erosyn-source-select-a-waveform-tear-clean-v01.png,1965x2048,Future design source,Clean source visual
 source,07-source-selects,erosyn-source-select-b-cable-clean-v01.png,1951x2048,Future design source,Clean source visual
 source,07-source-selects,erosyn-source-select-c-warehouse-clean-v01.png,1942x2048,Future design source,Clean source visual

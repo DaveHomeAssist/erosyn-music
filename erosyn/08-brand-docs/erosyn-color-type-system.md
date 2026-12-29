@@ -6,7 +6,18 @@
 
 ---
 
-## 🔴 Palette
+## 🔴 Palette v02 (live since 2026-12-29)
+
+Softer reds, same structure. Every other color is unchanged from v01.
+
+| Role | Name | HEX | v01 |
+|---|---|---|---|
+| Primary accent | Signal Red | `#e5484d` | `#ff1b1b` |
+| Deep accent | Bloodline Red | `#8c2b38` | `#9e0018` |
+
+---
+
+## 🔴 Palette v01
 
 | Role | Name | HEX | Use |
 |---|---|---|---|

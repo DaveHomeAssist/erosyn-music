@@ -64,6 +64,10 @@ for track in catalog.tracks:
     title = escape(track["data-title"])
     url = release_pages.get(track["data-title"]) or escape(track["data-href"])
     meta = " · ".join(escape(track[f"data-{field}"]) for field in ("type", "date", "runtime"))
+    if "data-offline" in track and track["data-title"] not in release_pages:
+        # The SoundCloud page answers "not found": keep the entry, skip the dead link.
+        rows.append(f'      <li>{title}<span class="track-meta">{meta} · Not on SoundCloud right now</span></li>')
+        continue
     rows.append(f'      <li><a href="{url}">{title}</a><span class="track-meta">{meta}</span></li>')
 catalog_body = """    <h1>Erosyn music</h1>
     <p class="lead">Tracks, flips, mixes and live sets from Erosyn, the Miami bass music producer and DJ formerly known as SAP. The catalog streams on SoundCloud.</p>

@@ -105,10 +105,10 @@ try {
     fill: getComputedStyle(document.querySelector('#sigil-fill')).fill,
     letters: getComputedStyle(document.querySelector('.letters')).fill,
   }));
-  assert.equal(colors.fill, 'rgb(255, 27, 27)');
+  assert.equal(colors.fill, 'rgb(229, 72, 77)');
   assert.notEqual(colors.letters, colors.fill);
   await page.getByRole('button', { name: /mode/ }).click();
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sigil-fill')).fill), 'rgb(158, 0, 24)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sigil-fill')).fill), 'rgb(140, 43, 56)');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-click="profile-soundcloud"]')).color), 'rgb(5, 5, 5)');
 
   const event = page.getByRole('link', { name: /Brew Lot Social Tickets/ });
@@ -174,7 +174,7 @@ try {
   const visible = await offPage.evaluate(() => {
     const link = document.querySelector('[data-click="fairly-odd-vip"]');
     const box = link.getBoundingClientRect();
-    return getComputedStyle(link).opacity === '1' && box.height > 40 && getComputedStyle(document.querySelector('#sigil-fill')).fill === 'rgb(255, 27, 27)';
+    return getComputedStyle(link).opacity === '1' && box.height > 40 && getComputedStyle(document.querySelector('#sigil-fill')).fill === 'rgb(229, 72, 77)';
   });
   assert.equal(visible, true);
   await off.close();

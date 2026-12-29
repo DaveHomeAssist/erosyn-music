@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-palette="v02">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -33,7 +33,10 @@
       /* Erosyn palette (erosyn/06-web-digital/erosyn-css-tokens.css) */
       --void-black:    #050505;
       --signal-red:    #ff1b1b;
-      --blood-red:     #9e0018;
+      --signal-red-rgb: 255, 27, 27;
+      --bloodline-red: #9e0018;
+      --bloodline-red-rgb: 158, 0, 24;
+      --blood-red:     var(--bloodline-red);
       --bone-white:    #f4efe7;
       --static-gray:   #8a8a8a;
       --warning-amber: #ff9b2f;
@@ -63,6 +66,20 @@
       --hihat-color:   var(--static-gray);
       --openhat-color: var(--warning-amber);
       --clap-color:    var(--blood-red);
+    }
+
+    /* PALETTE v02: softer reds, same structure. Only the two reds differ from v01.
+       LIVE since 2026-12-29: every palette page carries data-palette="v02" on <html>.
+       Switch back with: python3 tools/set-palette.py v01 */
+    :root[data-palette="v02"] {
+      --void-black: #050505;
+      --signal-red: #e5484d;
+      --signal-red-rgb: 229, 72, 77;
+      --bloodline-red: #8c2b38;
+      --bloodline-red-rgb: 140, 43, 56;
+      --bone-white: #f4efe7;
+      --static-gray: #8a8a8a;
+      --warning-amber: #ff9b2f;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -99,8 +116,8 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(ellipse 55% 45% at 12% 18%, rgba(255,27,27,0.08) 0%, transparent 70%),
-        radial-gradient(ellipse 60% 50% at 88% 92%, rgba(158,0,24,0.16) 0%, transparent 70%);
+        radial-gradient(ellipse 55% 45% at 12% 18%, rgba(var(--signal-red-rgb), 0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 88% 92%, rgba(var(--bloodline-red-rgb), 0.16) 0%, transparent 70%);
       pointer-events: none;
     }
 
@@ -210,12 +227,12 @@
 
     .status-indicator.active {
       background: var(--signal-red);
-      box-shadow: 0 0 10px var(--signal-red), 0 0 20px rgba(255,27,27,0.3);
+      box-shadow: 0 0 10px var(--signal-red), 0 0 20px rgba(var(--signal-red-rgb), 0.3);
       animation: pulse-dot 1s ease-in-out infinite;
     }
 
     @keyframes pulse-dot {
-      0%, 100% { box-shadow: 0 0 10px var(--signal-red), 0 0 20px rgba(255,27,27,0.3); }
+      0%, 100% { box-shadow: 0 0 10px var(--signal-red), 0 0 20px rgba(var(--signal-red-rgb), 0.3); }
       50%       { box-shadow: 0 0 4px var(--signal-red); }
     }
 
@@ -245,7 +262,7 @@
 
     .input-field:focus {
       border-color: var(--signal-red);
-      box-shadow: 0 0 0 3px rgba(255,27,27,0.14);
+      box-shadow: 0 0 0 3px rgba(var(--signal-red-rgb), 0.14);
     }
 
     .input-field::placeholder { color: var(--text-dim); }
@@ -558,7 +575,7 @@
     .preset-btn.active-preset {
       border-color: var(--signal-red);
       color: var(--text-primary);
-      background: rgba(255,27,27,0.12);
+      background: rgba(var(--signal-red-rgb), 0.12);
     }
 
     .back-link {

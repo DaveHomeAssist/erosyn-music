@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="v02">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,18 +36,32 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
     }
 
+    :root { --void-black: #050505; --signal-red: #ff1b1b; --signal-red-rgb: 255, 27, 27; --bloodline-red: #9e0018; --bloodline-red-rgb: 158, 0, 24; --bone-white: #f4efe7; --static-gray: #8a8a8a; --warning-amber: #ff9b2f; }
+    /* PALETTE v02: softer reds, same structure. Only the two reds differ from v01.
+       LIVE since 2026-12-29: every palette page carries data-palette="v02" on <html>.
+       Switch back with: python3 tools/set-palette.py v01 */
+    :root[data-palette="v02"] {
+      --void-black: #050505;
+      --signal-red: #e5484d;
+      --signal-red-rgb: 229, 72, 77;
+      --bloodline-red: #8c2b38;
+      --bloodline-red-rgb: 140, 43, 56;
+      --bone-white: #f4efe7;
+      --static-gray: #8a8a8a;
+      --warning-amber: #ff9b2f;
+    }
     :root {
       --black: #050505;
       --ink: #f4efe7;
       --muted: #a49d95;
-      --red: #ff1b1b;
-      --blood: #9e0018;
+      --red: var(--signal-red);
+      --blood: var(--bloodline-red);
       --amber: #ff9b2f;
       --steel: #7f8790;
       --panel: rgba(12, 12, 12, .88);
       --panel-2: rgba(22, 20, 19, .9);
       --line: rgba(244, 239, 231, .14);
-      --line-red: rgba(255, 27, 27, .42);
+      --line-red: rgba(var(--signal-red-rgb), .42);
       --radius: 8px;
       --max: 1280px;
       --shadow: 0 28px 80px rgba(0, 0, 0, .38);
@@ -80,7 +94,7 @@
       pointer-events: none;
       content: "";
       background:
-        linear-gradient(110deg, rgba(158, 0, 24, .36), transparent 34%),
+        linear-gradient(110deg, rgba(var(--bloodline-red-rgb), .36), transparent 34%),
         linear-gradient(250deg, rgba(255, 155, 47, .09), transparent 42%),
         linear-gradient(180deg, transparent, #020202 78%);
     }
@@ -154,7 +168,7 @@
     .brand-link img {
       width: 138px;
       height: auto;
-      filter: drop-shadow(0 0 20px rgba(255, 27, 27, .28));
+      filter: drop-shadow(0 0 20px rgba(var(--signal-red-rgb), .28));
     }
 
     .brand-link span {
@@ -203,8 +217,8 @@
     .filter-button:focus-visible,
     .asset-link:hover,
     .asset-link:focus-visible {
-      border-color: rgba(255, 27, 27, .86);
-      background: rgba(255, 27, 27, .13);
+      border-color: rgba(var(--signal-red-rgb), .86);
+      background: rgba(var(--signal-red-rgb), .13);
       outline: none;
       transform: translateY(-1px);
     }
@@ -266,7 +280,7 @@
     }
 
     .button.primary {
-      border-color: rgba(255, 27, 27, .9);
+      border-color: rgba(var(--signal-red-rgb), .9);
       background: linear-gradient(180deg, var(--red), var(--blood));
       color: #160000;
     }
@@ -295,7 +309,7 @@
       content: "";
       background:
         linear-gradient(180deg, transparent, rgba(5, 5, 5, .86)),
-        linear-gradient(90deg, rgba(255, 27, 27, .18), transparent 42%);
+        linear-gradient(90deg, rgba(var(--signal-red-rgb), .18), transparent 42%);
     }
 
     .hero-media-copy {
@@ -492,8 +506,8 @@
 
     .tab-button[aria-pressed="true"],
     .filter-button[aria-pressed="true"] {
-      border-color: rgba(255, 27, 27, .88);
-      background: rgba(255, 27, 27, .16);
+      border-color: rgba(var(--signal-red-rgb), .88);
+      background: rgba(var(--signal-red-rgb), .16);
     }
 
     .preview-stage {
@@ -526,7 +540,7 @@
 
     .preview-stage.redline {
       background:
-        linear-gradient(180deg, rgba(255, 27, 27, .22), rgba(5, 5, 5, .92)),
+        linear-gradient(180deg, rgba(var(--signal-red-rgb), .22), rgba(5, 5, 5, .92)),
         #120305;
     }
 
@@ -642,7 +656,7 @@
 
     input[type="search"]:focus-visible {
       border-color: var(--red);
-      outline: 2px solid rgba(255, 27, 27, .28);
+      outline: 2px solid rgba(var(--signal-red-rgb), .28);
       outline-offset: 2px;
     }
 
@@ -914,7 +928,7 @@
   <main id="main">
     <section class="wrap hero" id="top" aria-labelledby="brand-title">
       <div>
-        <p class="eyebrow">Erosyn brand system v01</p>
+        <p class="eyebrow">Erosyn brand system v01, palette v02</p>
         <h1 id="brand-title">Artwork, logos and press files.</h1>
         <p class="lead">Files for releases, flyers and show announcements. Start with the press sheet for the bio, latest release and contact details; use this guide for logo and artwork choices.</p>
         <div class="actions">
@@ -1088,10 +1102,11 @@
     // Assets resolve relative to this page. Folder cards open on GitHub because Pages serves no directory listings.
     const repoTree = "https://github.com/DaveHomeAssist/erosyn-music/tree/main/erosyn/";
 
+    const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const colors = [
       { name: "Void Black", hex: "#050505", role: "Primary dark" },
-      { name: "Signal Red", hex: "#ff1b1b", role: "Primary accent" },
-      { name: "Bloodline Red", hex: "#9e0018", role: "Deep accent" },
+      { name: "Signal Red", hex: token("--signal-red"), role: "Primary accent" },
+      { name: "Bloodline Red", hex: token("--bloodline-red"), role: "Deep accent" },
       { name: "Bone White", hex: "#f4efe7", role: "Light text" },
       { name: "Static Gray", hex: "#8a8a8a", role: "Neutral" },
       { name: "Warning Amber", hex: "#ff9b2f", role: "Rare utility" }

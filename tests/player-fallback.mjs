@@ -124,6 +124,10 @@ try {
     assert.doesNotMatch(s.live, /loaded/);
     assert.equal(s.focus, 'deck-notice', 'focus moves from the hidden player to the notice');
     assert.equal(s.link, 'https://soundcloud.com/erosynmusic/eroverse-mix', 'the deck link is unchanged');
+    assert.equal(await page.locator('#deck-link').isHidden(), true, 'a track that is not on SoundCloud offers no dead link');
+    assert.equal(await page.locator('[data-offline]').count(), 3);
+    assert.equal(await page.locator('.track__offline').count(), 3, 'each offline card says so');
+    assert.equal(await page.locator('a[href$="/eroverse-mix"]:visible, a[href$="/to-the-future-demo-set"]:visible, a[href$="/sap-ag-set-7112025"]:visible').count(), 0);
     assert.deepEqual(await catalog(page), before, 'cards, titles and URLs are unchanged');
 
     // 3. Picking another track clears the notice and plays it.
@@ -133,6 +137,7 @@ try {
     assert.equal(after.state, 'Player loaded');
     assert.equal(after.noticeHidden, true);
     assert.equal(after.playerHidden, false);
+    assert.equal(await page.locator('#deck-link').isHidden(), false, 'the SoundCloud link is back for a playable track');
     assert.deepEqual(errors, []);
     await page.close();
     checks += 2;
