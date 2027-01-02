@@ -30,10 +30,19 @@ Use an Upstash Redis REST database (or copy a Vercel KV REST URL and token into 
 | Key | Purpose |
 | --- | --- |
 | `erosyn:ml:subs` | Hash of subscriber records, field = SHA-256 of the normalized address |
-| `erosyn:ml:confirm:<sha256(token)>` | Pending double opt-in, 24 hour TTL |
+| `erosyn:ml:confirm:<sha256(token)>` | Pending double opt-in. No expiry unless `EROSYN_MAIL_CONFIRM_TTL_SEC` is set |
+| `erosyn:ml:confirm-used:<sha256(token)>` | Idempotent confirm result so a second click still succeeds |
 | `erosyn:ml:unsub:<sha256(token)>` | Stable unsubscribe token lookup |
 
-Each confirmed record keeps status, topics, suppression, a stable unsubscribe token, and a consent history (version, text hash, time, page, form, UTM, hashed IP). The hashed IP is consent provenance only. It is not used as a rate-limit key.
+Each confirmed record keeps status, topics, suppression, a stable unsubscribe token, and the full consent history (version, text hash, time, page, form, UTM, hashed IP). Nothing is trimmed. The hashed IP is consent provenance only. It is not used as a rate-limit key.
+
+## Optional switches (off by default)
+
+These are not enforced unless Dave sets them:
+
+- `EROSYN_MAIL_CONFIRM_TTL_SEC`: expire a pending confirm link after this many seconds
+- `EROSYN_MAIL_CONFIRM_LOCK=1`: 90-second lock so two confirms of the same token cannot overlap
+- `EROSYN_MAIL_HONEYPOT=1`: treat a filled hidden `website` field as a bot and skip storing
 
 ## Mail
 

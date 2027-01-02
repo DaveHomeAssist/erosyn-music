@@ -41,37 +41,57 @@ module.exports = async (req, res) => {
       return res.status(404).json({ error: 'This unsubscribe link is not recognized. Email erosynmusic@gmail.com and we will remove you.' });
     }
 
-    const raw = await ml.redis(['HGET', ml.SUBS, emailHash]);
-    if (!raw) return res.status(404).json({ error: 'This unsubscribe link is not recognized.' });
-    const record = JSON.parse(raw);
-    const view = () => ({
+    const readRecord = async () => {
+      const raw = await ml.redis(['HGET', ml.SUBS, emailHash]);
+      if (!raw) return { raw: null, record: null };
+      return { raw, record: JSON.parse(raw) };
+    };
+    let current = await readRecord();
+    if (!current.record) return res.status(404).json({ error: 'This unsubscribe link is not recognized.' });
+    const view = (record) => ({
       ok: true,
       status: record.status,
       email: ml.hintEmail(record.email),
       topics: ml.sendableTopics(record),
       labels: ml.TOPICS,
     });
-    if (action === 'status') return res.status(200).json(view());
+    if (action === 'status') return res.status(200).json(view(current.record));
 
-    const now = new Date().toISOString();
     const drop = topic === 'all' ? ml.TOPIC_IDS : [topic];
-    record.topics = ml.minus(record.topics, drop);
-    record.suppressed = { all: !!record.suppressed?.all, topics: ml.union(record.suppressed?.topics, drop) };
-    if (topic === 'all' || !record.topics.length) {
-      record.status = 'unsubscribed';
-      record.suppressed.all = true;
-      record.topics = [];
+    let written = null;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      current = await readRecord();
+      if (!current.record) return res.status(404).json({ error: 'This unsubscribe link is not recognized.' });
+      const record = { ...current.record, history: [...(current.record.history || [])] };
+      const now = new Date().toISOString();
+      record.topics = ml.minus(record.topics, drop);
+      record.suppressed = { all: !!record.suppressed?.all, topics: ml.union(record.suppressed?.topics, drop) };
+      if (topic === 'all' || !record.topics.length) {
+        record.status = 'unsubscribed';
+        record.suppressed.all = true;
+        record.topics = [];
+      }
+      record.unsubscribedAt = now;
+      record.rev = (Number(current.record.rev) || 0) + 1;
+      ml.pushHistory(record, {
+        action: 'unsubscribe',
+        at: now,
+        topics: drop,
+        via: oneClick ? 'one-click' : 'page',
+        ipHash: ml.hashSecretReady() ? ml.hashIp(ml.clientIp(req)) : '',
+      });
+      if (await ml.casHset(emailHash, current.raw, JSON.stringify(record))) {
+        written = record;
+        break;
+      }
     }
-    record.unsubscribedAt = now;
-    ml.pushHistory(record, {
-      action: 'unsubscribe',
-      at: now,
-      topics: drop,
-      via: oneClick ? 'one-click' : 'page',
-      ipHash: ml.hashSecretReady() ? ml.hashIp(ml.clientIp(req)) : '',
-    });
-    await ml.redis(['HSET', ml.SUBS, emailHash, JSON.stringify(record)]);
-    return res.status(200).json(view());
+    if (!written) {
+      return res.status(503).json({
+        error: 'Unsubscribe is unavailable. Email erosynmusic@gmail.com and we will remove you.',
+        code: 'store_unavailable',
+      });
+    }
+    return res.status(200).json(view(written));
   } catch (error) {
     if (error.code === 'store_unconfigured') {
       return res.status(503).json({

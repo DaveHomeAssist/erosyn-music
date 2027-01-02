@@ -6,7 +6,6 @@ const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:c
 
 const PREFIX = 'erosyn:ml:';
 const SUBS = `${PREFIX}subs`;
-const HISTORY_MAX = 50;
 const CONFIRM_TTL_SEC = 86400;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -94,7 +93,7 @@ function minus(a, b) {
 }
 
 function pushHistory(record, entry) {
-  record.history = [...(record.history || []), entry].slice(-HISTORY_MAX);
+  record.history = [...(record.history || []), entry];
   return record;
 }
 
@@ -127,10 +126,32 @@ function requestHost(req) {
 
 function originAllowed(req) {
   const origin = req.headers.origin || '';
+  // A missing Origin is not treated as a block. Browsers send Origin on POST;
+  // a present foreign Origin is still refused.
+  if (!origin) return true;
   const host = hostFromOrigin(origin);
   if (!host) return false;
   if (ALLOWED_HOSTS.includes(host)) return true;
   return host === requestHost(req);
+}
+
+function confirmTtlSec() {
+  const raw = process.env.EROSYN_MAIL_CONFIRM_TTL_SEC;
+  if (raw == null || raw === '') return 0;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function confirmLockEnabled() {
+  return process.env.EROSYN_MAIL_CONFIRM_LOCK === '1';
+}
+
+function honeypotEnabled() {
+  return process.env.EROSYN_MAIL_HONEYPOT === '1';
+}
+
+function usedConfirmKey(token) {
+  return `${PREFIX}confirm-used:${sha256(token)}`;
 }
 
 function clientIp(req) {
@@ -251,6 +272,17 @@ async function firstIn(key, seconds) {
   return result === 'OK';
 }
 
+const CAS_HSET = "local cur = redis.call('HGET', KEYS[1], ARGV[1]); if cur == false then cur = '' end; if cur == ARGV[2] then redis.call('HSET', KEYS[1], ARGV[1], ARGV[3]); return 1 end; return 0";
+
+async function casHset(field, expected, next) {
+  const result = await redis(['EVAL', CAS_HSET, '1', SUBS, field, expected == null ? '' : String(expected), String(next)]);
+  return Number(result) === 1;
+}
+
+function staleConfirm(record, pending) {
+  return Boolean(record?.unsubscribedAt && pending.requestedAt < record.unsubscribedAt);
+}
+
 async function sendMail({ to, subject, html, text, idempotencyKey }) {
   const mail = mailConfig();
   if (!mail) return false;
@@ -284,7 +316,6 @@ ${bodyHtml}
 module.exports = {
   PREFIX,
   SUBS,
-  HISTORY_MAX,
   CONFIRM_TTL_SEC,
   EMAIL_RE,
   TOPICS,
@@ -310,6 +341,10 @@ module.exports = {
   sendableTopics,
   provenance,
   originAllowed,
+  confirmTtlSec,
+  confirmLockEnabled,
+  honeypotEnabled,
+  usedConfirmKey,
   clientIp,
   hashIp,
   storeConfig,
@@ -323,6 +358,8 @@ module.exports = {
   applyCors,
   redis,
   firstIn,
+  casHset,
+  staleConfirm,
   sendMail,
   wrapEmail,
 };

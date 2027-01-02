@@ -10,10 +10,10 @@ process.env.RESEND_API_KEY = 'mock-only';
 process.env.EROSYN_MAIL_FROM = 'Erosyn <list@erosynmusic.test>';
 process.env.EROSYN_MAIL_PUBLIC_ORIGIN = 'https://erosynmusic.com';
 
-export const mock = { state: new Map(), calls: [], failMail: false, redisError: false };
+export const mock = { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null };
 
 export function reset() {
-  Object.assign(mock, { state: new Map(), calls: [], failMail: false, redisError: false });
+  Object.assign(mock, { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null });
 }
 
 const response = (status, value) => ({
@@ -55,9 +55,23 @@ export async function mockFetch(url, options = {}) {
         result = mock.state.get(key)?.get?.(field) ?? null;
         break;
       case 'HSET':
+        if (mock.beforeWrite) await mock.beforeWrite();
         hashMap(key).set(field, value);
         result = 1;
         break;
+      case 'EVAL': {
+        if (mock.beforeWrite) await mock.beforeWrite();
+        const hashKey = payload[3];
+        const hashField = payload[4];
+        const expected = payload[5];
+        const next = payload[6];
+        const current = mock.state.get(hashKey)?.get?.(hashField) ?? '';
+        if (current === expected) {
+          hashMap(hashKey).set(hashField, next);
+          result = 1;
+        } else result = 0;
+        break;
+      }
       case 'HGETALL':
         result = [...(mock.state.get(key) instanceof Map ? mock.state.get(key) : new Map())].flat();
         break;
@@ -66,7 +80,10 @@ export async function mockFetch(url, options = {}) {
     }
     return response(200, { result });
   }
-  if (url === 'https://api.resend.com/emails') return response(mock.failMail ? 503 : 200, { id: 'mock' });
+  if (url === 'https://api.resend.com/emails') {
+    if (mock.throwMail) throw new Error('mail transport failed');
+    return response(mock.failMail ? 503 : 200, { id: 'mock' });
+  }
   throw new Error(`Unexpected external request ${url}`);
 }
 

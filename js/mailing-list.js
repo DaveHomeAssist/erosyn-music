@@ -87,10 +87,12 @@
           }
           return;
         }
-        const unconfigured = response.status === 503;
-        const message = unconfigured
-          ? 'The mailing list is not taking signups yet. Nothing was stored. Email erosynmusic@gmail.com if you want Connor to add you by hand.'
-          : (payload.error || 'Signup did not go through. Try again, or email erosynmusic@gmail.com.');
+        const unconfigured = response.status === 503 && payload.code !== 'mail_failed';
+        const message = payload.code === 'mail_failed'
+          ? 'The confirmation email could not be sent. Nothing was stored. Try again, or email erosynmusic@gmail.com.'
+          : unconfigured
+            ? 'The mailing list is not taking signups yet. Nothing was stored. Email erosynmusic@gmail.com if you want Connor to add you by hand.'
+            : (payload.error || 'Signup did not go through. Try again, or email erosynmusic@gmail.com.');
         setStatus(message, 'error');
         if (fallback) {
           fallback.hidden = false;

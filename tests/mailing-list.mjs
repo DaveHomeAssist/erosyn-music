@@ -192,11 +192,101 @@ test('repeat signup from the same IP or address is not rate-limited', async () =
   assert.ok(!storeKeys().some((key) => key.includes(':rl:') || key.includes(':cool:')));
 });
 
-test('signup refuses a foreign origin and honeypot does not store', async () => {
+test('consent history keeps every event past 50, in order', async () => {
+  reset();
+  const addr = 'history@example.test';
+  for (let i = 0; i < 120; i += 1) {
+    const started = await invoke(signup, form(addr, { topics: i % 2 ? ['shows'] : ['releases'] }), 'POST', `ip-${i}`);
+    assert.equal(started.statusCode, 200);
+    const confirmed = await invoke(confirm, { token: tokenFromMail() }, 'POST', `ip-${i}`);
+    assert.equal(confirmed.statusCode, 200);
+  }
+  const record = rec(addr);
+  assert.equal(record.history.length, 120);
+  assert.deepEqual(record.history.map((entry) => entry.action), Array(120).fill('confirm'));
+  assert.equal(record.history[0].topics[0], 'releases');
+  assert.equal(record.history[119].topics[0], 'shows');
+});
+
+test('a filled honeypot does not drop a signup unless the switch is on', async () => {
+  reset();
+  delete process.env.EROSYN_MAIL_HONEYPOT;
+  const open = await invoke(signup, form('autofill@example.test', { website: 'http://autofill.test' }));
+  assert.equal(open.statusCode, 200);
+  assert.equal(mails().length, 1);
+  process.env.EROSYN_MAIL_HONEYPOT = '1';
+  try {
+    const blocked = await invoke(signup, form('bot@example.test', { website: 'http://spam.test' }));
+    assert.equal(blocked.statusCode, 200);
+    assert.equal(mails().length, 1);
+  } finally {
+    delete process.env.EROSYN_MAIL_HONEYPOT;
+  }
+});
+
+test('confirm stays usable after a second click, and pending links do not expire by default', async () => {
+  reset();
+  await invoke(signup, form('twice@example.test'));
+  const pendingKey = [...mock.state.keys()].find((key) => String(key).startsWith('erosyn:ml:confirm:') && !String(key).includes('confirm-used'));
+  assert.ok(pendingKey);
+  const token = tokenFromMail();
+  const first = await invoke(confirm, { token });
+  assert.equal(first.statusCode, 200);
+  const second = await invoke(confirm, { token });
+  assert.equal(second.statusCode, 200);
+  assert.equal(second.body.confirmed, true);
+});
+
+test('a late confirm cannot reverse a completed unsubscribe', async () => {
+  reset();
+  await join('race@example.test', { topics: ['releases', 'shows'] });
+  await invoke(signup, form('race@example.test', { topics: ['releases', 'shows'] }), 'POST', 'ip-race');
+  const stale = tokenFromMail();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  mock.beforeWrite = async () => {
+    mock.beforeWrite = null;
+    const gone = await invoke(unsubscribe, { t: rec('race@example.test').unsubToken, action: 'unsubscribe', topic: 'all' });
+    assert.equal(gone.statusCode, 200);
+  };
+  const late = await invoke(confirm, { token: stale }, 'POST', 'ip-late');
+  assert.equal(late.statusCode, 409);
+  assert.equal(late.body.suppressed, true);
+  const record = rec('race@example.test');
+  assert.equal(record.status, 'unsubscribed');
+  assert.deepEqual(record.topics, []);
+  assert.equal(record.history.some((entry) => entry.action === 'confirm'), true);
+  assert.equal(record.history.at(-1).action, 'unsubscribe');
+});
+
+test('a rejected or thrown confirmation send stores nothing and can be retried at once', async () => {
+  reset();
+  mock.failMail = true;
+  const rejected = await invoke(signup, form('reject@example.test'));
+  assert.equal(rejected.statusCode, 503);
+  assert.equal(rejected.body.code, 'mail_failed');
+  assert.equal(mock.state.has(ml.SUBS), false);
+  assert.equal([...mock.state.keys()].some((key) => String(key).startsWith('erosyn:ml:confirm:')), false);
+  mock.failMail = false;
+  const retryRejected = await invoke(signup, form('reject@example.test'));
+  assert.equal(retryRejected.statusCode, 200);
+  assert.equal(mails().length, 2);
+
+  reset();
+  mock.throwMail = true;
+  const thrown = await invoke(signup, form('throw@example.test'));
+  assert.equal(thrown.statusCode, 503);
+  assert.equal(thrown.body.code, 'mail_failed');
+  assert.equal(mock.state.has(ml.SUBS), false);
+  assert.equal([...mock.state.keys()].some((key) => String(key).startsWith('erosyn:ml:confirm:')), false);
+  mock.throwMail = false;
+  const retryThrown = await invoke(signup, form('throw@example.test'));
+  assert.equal(retryThrown.statusCode, 200);
+  assert.equal(mails().filter((call) => call.payload.to[0] === 'throw@example.test').length, 2);
+});
+
+test('signup refuses a foreign origin and still accepts a missing Origin', async () => {
   reset();
   assert.equal((await invoke(signup, form('z@example.test'), 'POST', 'ip', { origin: 'https://example.org' })).statusCode, 403);
-  const honey = await invoke(signup, form('bot@example.test', { website: 'http://spam.test' }));
-  assert.equal(honey.statusCode, 200);
-  assert.equal(mails().length, 0);
-  assert.equal(mock.state.has(ml.SUBS), false);
+  assert.equal((await invoke(signup, form('no-origin@example.test'), 'POST', 'ip', { origin: '' })).statusCode, 200);
+  assert.equal((await invoke(signup, form('www@example.test'), 'POST', 'ip', { origin: 'https://www.erosynmusic.com' })).statusCode, 200);
 });

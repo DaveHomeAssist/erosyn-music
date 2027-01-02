@@ -74,7 +74,8 @@ for (const origin of allowed) {
 }
 for (const origin of refused) {
   const preflight = await call(mailSignup, 'OPTIONS', origin);
-  assert.equal(preflight.statusCode, 403, `mail-signup should refuse "${origin}"`);
+  if (!origin) assert.equal(preflight.statusCode, 204, 'mail-signup allows a missing Origin');
+  else assert.equal(preflight.statusCode, 403, `mail-signup should refuse "${origin}"`);
 }
 
 console.log(`PASS api origins: ${allowed.length} accepted, ${refused.length} refused; generate-beat.js and the mailing list functions are deployed`);
