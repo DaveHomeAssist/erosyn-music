@@ -13,7 +13,12 @@ const generateBeat = require('../api/generate-beat.js');
 // nothing called it and a forged Origin header was its only gate. Any new
 // function under api/ needs its own abuse controls and a test here.
 const functions = readdirSync(new URL('../api/', import.meta.url)).sort();
-assert.deepEqual(functions, ['generate-beat.js'], `unexpected API functions: ${functions.join(', ')}`);
+assert.deepEqual(
+  functions,
+  ['_lib', 'generate-beat.js', 'mail-confirm.js', 'mail-signup.js', 'mail-subscribers.js', 'mail-unsubscribe.js'],
+  `unexpected API functions: ${functions.join(', ')}`,
+);
+assert.deepEqual(readdirSync(new URL('../api/_lib/', import.meta.url)).sort(), ['mailing-list.js']);
 
 function respond() {
   const res = {
@@ -61,4 +66,16 @@ for (const origin of refused) {
   assert.equal(post.statusCode, 403, `generate-beat should refuse a POST from "${origin}"`);
 }
 
-console.log(`PASS api origins: ${allowed.length} accepted, ${refused.length} refused; only generate-beat.js is deployed`);
+const requireMail = createRequire(import.meta.url);
+const mailSignup = requireMail('../api/mail-signup.js');
+for (const origin of allowed) {
+  const preflight = await call(mailSignup, 'OPTIONS', origin);
+  assert.equal(preflight.statusCode, 204, `mail-signup should accept ${origin}`);
+}
+for (const origin of refused) {
+  const preflight = await call(mailSignup, 'OPTIONS', origin);
+  if (!origin) assert.equal(preflight.statusCode, 204, 'mail-signup allows a missing Origin');
+  else assert.equal(preflight.statusCode, 403, `mail-signup should refuse "${origin}"`);
+}
+
+console.log(`PASS api origins: ${allowed.length} accepted, ${refused.length} refused; generate-beat.js and the mailing list functions are deployed`);

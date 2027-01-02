@@ -12,7 +12,7 @@ Artist site for **Erosyn** (formerly **SAP, Standard Acid Procedure**), a South 
 - Static HTML (no build step). Each live page is a single file with its own styles and script.
 - Vanilla JS
 - Self-hosted fonts under `fonts/`. The homepage and brand guide use Inter (latin, weight axis, `font-display: swap`). The rhythm machine uses IBM Plex Mono and Space Grotesk from `fonts/fonts.css`.
-- One Vercel function under `api/` (the rhythm machine's owner-only classifier)
+- Vercel functions under `api/`: the rhythm machine's owner-only classifier, plus the mailing list signup, confirm, unsubscribe and staff export
 - The files under `css/` belonged to the retired SAP page. No live page loads them.
 
 ## Local dev
@@ -60,3 +60,5 @@ Scorcher, the new Erosyn single, was released on November 5, 2026. The homepage 
 Install test-only Playwright (`npm install --no-save --package-lock=false playwright@1.63.0`), run `npx playwright install chromium`, then `node tests/booking.mjs`, `node tests/launch.mjs` and `node tests/editorial.mjs`. Each script starts its own static server and checks phone, landscape, desktop and ultrawide layouts in both themes. It validates and inspects email drafts without opening an email client or sending an inquiry. The same checks run for homepage PRs.
 
 `node tests/api-origin.mjs` needs no browser. It confirms that the API functions accept requests from `erosynmusic.com` and the legacy domain, and refuse other sites.
+
+`node --test tests/mailing-list.mjs` checks the mailing list with synthetic `example.test` data and mocked mail. `node tests/mailing-list-ui.mjs` checks the signup, confirm and unsubscribe pages, including axe.

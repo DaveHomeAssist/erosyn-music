@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-palette="v02" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Confirm signup | Erosyn</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { --void-black: #050505; --signal-red: #ff1b1b; --signal-red-rgb: 255, 27, 27; --bloodline-red: #9e0018; --bloodline-red-rgb: 158, 0, 24; --bone-white: #f4efe7; --static-gray: #8a8a8a; --warning-amber: #ff9b2f; }
+    :root[data-palette="v02"] {
+      --void-black: #050505;
+      --signal-red: #e5484d;
+      --signal-red-rgb: 229, 72, 77;
+      --bloodline-red: #8c2b38;
+      --bloodline-red-rgb: 140, 43, 56;
+      --bone-white: #f4efe7;
+      --static-gray: #8a8a8a;
+      --warning-amber: #ff9b2f;
+    }
+    :root { color-scheme: light; --bg: #f4efe7; --ink: #050505; --line: #aaa39a; --accent: var(--bloodline-red); }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #050505; --ink: #f4efe7; --line: #45413f; --accent: var(--signal-red); }
+    body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 1rem/1.5 "IBM Plex Mono", ui-monospace, monospace; display: grid; place-items: center; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+    main { width: min(100%, 32rem); border: 1px solid var(--line); padding: 1.25rem; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h1 { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 1.8rem; line-height: 1.1; }
+    button, a.btn { min-height: 44px; min-width: 44px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: .55rem .9rem; }
+    #confirm { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    #status { min-height: 3em; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+  <script src="/js/mail-token.js"></script>
+  <script defer src="/js/vercel-analytics.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+  <script defer src="/js/mail-theme.js"></script>
+  <script defer src="/js/mail-confirm.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p>Erosyn</p>
+      <button id="theme" type="button" aria-label="Switch to dark mode">Dark</button>
+    </header>
+    <h1>Confirm your signup</h1>
+    <p>Confirm that you want the mailing list topics you picked, at the email address that received this link. Opening this page does not subscribe you.</p>
+    <button id="confirm" type="button" disabled>Confirm signup</button>
+    <p id="status" role="status">Checking your link…</p>
+    <p id="manage" hidden><a id="manage-link" href="/mail/unsubscribe.html">Manage topics or unsubscribe</a></p>
+    <p><a href="/">Back to Erosyn</a></p>
+    <noscript><p>JavaScript is required to confirm. No signup occurs just by opening this page. Email <a href="mailto:erosynmusic@gmail.com">erosynmusic@gmail.com</a> if you need help.</p></noscript>
+  </main>
+</body>
+</html>

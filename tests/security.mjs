@@ -190,6 +190,13 @@ try {
     await page.getByRole('link', { name: 'Play Scorcher on Spotify' }).focus();
     await collect();
 
+    await page.goto(`${origin}/mail/confirm.html`);
+    await page.locator('#confirm').waitFor();
+    await collect();
+    await page.goto(`${origin}/mail/unsubscribe.html`);
+    await page.locator('#all').waitFor();
+    await collect();
+
     await page.goto(`${origin}/stickers/`);
     await page.locator('.sheet img').first().waitFor();
     await page.locator('.filters label').filter({ hasText: /^\s*QR\s*$/ }).click();
@@ -197,7 +204,7 @@ try {
 
     assert.deepEqual(violations, [], 'no CSP violations');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide, rhythm machine, stage loop, links page and sticker sheet run with zero CSP violations`);
+    console.log(`PASS security policy ${width}x${height}${live ? ' (live)' : ''}: seven views, SoundCloud player, booking draft, brand guide, rhythm machine, stage loop, links page, mailing list pages and sticker sheet run with zero CSP violations`);
     await context.close();
   }
 } finally {

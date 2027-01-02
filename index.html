@@ -95,6 +95,7 @@
   </script>
 
   <script defer src="/js/editor-content.js"></script>
+  <script defer src="/js/mailing-list.js"></script>
   <script defer src="/js/vercel-analytics.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -3590,6 +3591,17 @@
       font-size: .875rem;
     }
 
+    .mail-panel { grid-column: 1 / -1; }
+    .mail-form { display: grid; gap: 1rem; padding: 1rem 1.1rem 1.2rem; }
+    .mail-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .15rem; }
+    .mail-topics legend { padding: 0; font-size: .875rem; font-weight: 700; }
+    .mail-consent { margin: 0; color: var(--text-soft); font-size: .875rem; }
+    .mail-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .mail-success { padding: 1rem 1.1rem 1.2rem; }
+    .mail-success:focus { outline: none; }
+    .mail-success:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .mail-form .field__error:empty { display: none; }
+
     .rec-panel .panel__bar .led {
       border-radius: 50%;
     }
@@ -4207,7 +4219,8 @@
       .statusbar,
       .home__wash,
       .modal,
-      .form {
+      .form,
+      .mail-form {
         display: none !important;
       }
     }
@@ -6680,6 +6693,35 @@
                 <p class="visually-hidden" id="memory-status" role="status"></p>
                 <noscript><p class="form__noscript">Email <a href="mailto:erosynmusic@gmail.com">erosynmusic@gmail.com</a> with your date, city, venue, capacity, and set length.</p></noscript>
               </form>
+            </div>
+
+            <div class="panel mail-panel">
+              <div class="panel__bar" aria-hidden="true"><span><b>Mailing list</b></span><span>Releases / Shows</span></div>
+              <form class="mail-form" id="home-mail-form" data-mail-form data-consent="erosyn-ml-2027-01-02" novalidate>
+                <p class="form__req">Connor emails new releases and shows. Pick what you want. You confirm with a link we send, and every email has an unsubscribe link.</p>
+                <input class="mail-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <fieldset class="mail-topics">
+                  <legend>Topics</legend>
+                  <label class="check"><input type="checkbox" name="topic" value="releases"> New releases</label>
+                  <label class="check"><input type="checkbox" name="topic" value="shows"> Shows</label>
+                  <p class="field__error" data-mail-topic-error role="alert"></p>
+                </fieldset>
+                <div class="field">
+                  <label for="mail-email">Email</label>
+                  <input class="input" id="mail-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
+                  <p class="field__error" data-mail-email-error role="alert"></p>
+                </div>
+                <p class="mail-consent" id="mail-consent">Connor will email me about the topics I picked: new releases and shows. I confirm with the link Erosyn sends. Every email has an unsubscribe link. Erosyn does not sell this address.</p>
+                <div class="form__foot">
+                  <button class="btn btn--primary" type="submit">Join the list</button>
+                  <a class="btn btn--ghost" data-mail-fallback href="mailto:erosynmusic@gmail.com" hidden>Email erosynmusic@gmail.com</a>
+                </div>
+                <p class="form__status" data-mail-status role="status"></p>
+                <noscript><p class="form__noscript">Email <a href="mailto:erosynmusic@gmail.com">erosynmusic@gmail.com</a> to join the mailing list. The form needs JavaScript.</p></noscript>
+              </form>
+              <div class="mail-success" data-mail-success hidden tabindex="-1">
+                <p class="form__status" data-state="success">Check your inbox. Nothing is added until you press Confirm in that email.</p>
+              </div>
             </div>
           </div>
         </section>

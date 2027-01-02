@@ -169,7 +169,8 @@ try {
   const off = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
   const offPage = await off.newPage();
   await offPage.goto(origin + '/links/');
-  assert.equal(await offPage.getByRole('link', { name: /erosynmusic@gmail.com/ }).getAttribute('href'), 'mailto:erosynmusic@gmail.com');
+  assert.equal(await offPage.getByRole('link', { name: 'Booking · erosynmusic@gmail.com' }).getAttribute('href'), 'mailto:erosynmusic@gmail.com');
+  assert.equal(await offPage.locator('#links-mail-form noscript a').getAttribute('href'), 'mailto:erosynmusic@gmail.com');
   assert.equal(await offPage.locator('.players a').count(), 3);
   const visible = await offPage.evaluate(() => {
     const link = document.querySelector('[data-click="fairly-odd-vip"]');
