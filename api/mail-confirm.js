@@ -37,12 +37,38 @@ module.exports = async (req, res) => {
   const token = String(ml.parseBody(req).token || '');
   if (!ml.validSecret(token)) return res.status(400).json({ error: 'This confirmation link is not valid.' });
 
+  const replayUsed = async () => {
+    const usedRaw = await ml.redis(['GET', ml.usedConfirmKey(token)]);
+    if (!usedRaw) return null;
+    const used = JSON.parse(usedRaw);
+    let emailHash = used.emailHash || '';
+    if (!emailHash && used.unsubscribeUrl) {
+      const match = String(used.unsubscribeUrl).match(/#([a-f0-9]{64})$/);
+      if (match) emailHash = await ml.redis(['GET', ml.unsubKey(match[1])]) || '';
+    }
+    const currentRaw = emailHash ? await ml.redis(['HGET', ml.SUBS, emailHash]) : null;
+    const current = currentRaw ? JSON.parse(currentRaw) : null;
+    if (!current || current.status !== 'confirmed' || current.suppressed?.all) {
+      return res.status(409).json({
+        error: 'This confirmation link was already used. You are not subscribed now. Sign up again to join.',
+        confirmed: false,
+      });
+    }
+    const origin = ml.publicOrigin(req);
+    return res.status(200).json({
+      ok: true,
+      confirmed: true,
+      topics: ml.sendableTopics(current),
+      unsubscribeUrl: `${origin}/mail/unsubscribe.html#${current.unsubToken}`,
+    });
+  };
+
   try {
     const key = ml.confirmKey(token);
     const raw = await ml.redis(['GET', key]);
     if (!raw) {
-      const used = await ml.redis(['GET', ml.usedConfirmKey(token)]);
-      if (used) return res.status(200).json(JSON.parse(used));
+      const replayed = await replayUsed();
+      if (replayed) return replayed;
       return res.status(410).json({
         error: 'This confirmation link is no longer pending. Sign up again on the site to get a new link.',
         retry: true,
@@ -57,8 +83,8 @@ module.exports = async (req, res) => {
     try {
       const pendingRaw = await ml.redis(['GET', key]);
       if (!pendingRaw) {
-        const used = await ml.redis(['GET', ml.usedConfirmKey(token)]);
-        if (used) return res.status(200).json(JSON.parse(used));
+        const replayed = await replayUsed();
+        if (replayed) return replayed;
         return res.status(410).json({
           error: 'This confirmation link is no longer pending. Sign up again on the site to get a new link.',
           retry: true,
@@ -129,7 +155,7 @@ module.exports = async (req, res) => {
         topics: ml.sendableTopics(written),
         unsubscribeUrl: `${origin}/mail/unsubscribe.html#${written.unsubToken}`,
       };
-      await ml.redis(['SET', ml.usedConfirmKey(token), JSON.stringify(result)]);
+      await ml.redis(['SET', ml.usedConfirmKey(token), JSON.stringify({ emailHash: pending.emailHash, ...result })]);
       await ml.redis(['DEL', key]);
       return res.status(200).json(result);
     } finally {

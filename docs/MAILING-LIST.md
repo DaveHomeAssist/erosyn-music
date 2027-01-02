@@ -7,6 +7,7 @@ Public signup and a private subscriber store for erosynmusic.com. This list is s
 - Homepage Contact view and `/links/` have the same form: email, New releases, Shows, and the consent line `erosyn-ml-2027-01-02`.
 - Signup asks for a confirmation email. Nothing is added until Confirm is pressed on `/mail/confirm.html`.
 - `/mail/unsubscribe.html` can stop one topic or everything. Opening the page changes nothing.
+- Confirm and unsubscribe pages still load Vercel Web Analytics and Speed Insights. `/js/mail-token.js` keeps the token in memory, strips it from the address bar before analytics sends, and redacts `t=` or a token hash in `beforeSend`. `/mail/` is served with `Referrer-Policy: no-referrer`.
 - If mail or storage is not configured, the form says so, stores nothing, and offers `mailto:erosynmusic@gmail.com`.
 
 ## Fail closed
@@ -31,7 +32,7 @@ Use an Upstash Redis REST database (or copy a Vercel KV REST URL and token into 
 | --- | --- |
 | `erosyn:ml:subs` | Hash of subscriber records, field = SHA-256 of the normalized address |
 | `erosyn:ml:confirm:<sha256(token)>` | Pending double opt-in. No expiry unless `EROSYN_MAIL_CONFIRM_TTL_SEC` is set |
-| `erosyn:ml:confirm-used:<sha256(token)>` | Idempotent confirm result so a second click still succeeds |
+| `erosyn:ml:confirm-used:<sha256(token)>` | Marks a confirm token as used. A later click re-reads the current record: still confirmed returns the current topics; unsubscribed returns an honest error, never a false confirm |
 | `erosyn:ml:unsub:<sha256(token)>` | Stable unsubscribe token lookup |
 
 Each confirmed record keeps status, topics, suppression, a stable unsubscribe token, and the full consent history (version, text hash, time, page, form, UTM, hashed IP). Nothing is trimmed. The hashed IP is consent provenance only. It is not used as a rate-limit key.

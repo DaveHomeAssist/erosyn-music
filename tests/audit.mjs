@@ -188,8 +188,18 @@ assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/stage/'), false,
 assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/mail/'), false, 'confirm and unsubscribe stay out of the sitemap');
 assert.match(await readFile('mail/confirm.html', 'utf8'), /name="robots" content="noindex, nofollow"/);
 assert.match(await readFile('mail/unsubscribe.html', 'utf8'), /name="robots" content="noindex, nofollow"/);
+for (const name of ['mail/confirm.html', 'mail/unsubscribe.html']) {
+  const html = await readFile(name, 'utf8');
+  assert.match(html, /name="referrer" content="no-referrer"/, name);
+  assert.match(html, /<script src="\/js\/mail-token\.js"><\/script>/, `${name} strips the token before analytics`);
+  assert.match(html, /src="\/js\/vercel-analytics\.js"/, name);
+  assert.match(html, /src="\/_vercel\/insights\/script\.js"/, name);
+  assert.match(html, /src="\/_vercel\/speed-insights\/script\.js"/, name);
+  assert.ok(html.indexOf('/js/mail-token.js') < html.indexOf('/js/vercel-analytics.js'), `${name} loads mail-token.js before analytics`);
+}
 const mailHeader = config.headers.find((entry) => entry.source === '/mail/(.*)');
 assert.equal(mailHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
+assert.equal(mailHeader?.headers.find((h) => h.key === 'Referrer-Policy')?.value, 'no-referrer');
 const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)');
 assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
 for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);

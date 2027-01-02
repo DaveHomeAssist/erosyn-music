@@ -191,8 +191,9 @@ function publicOrigin(req) {
 }
 
 function parseBody(req) {
-  const body = req.body;
-  if (body && typeof body === 'object' && !Array.isArray(body) && !Buffer.isBuffer(body)) return body;
+  let body = req.body;
+  if (Buffer.isBuffer(body)) body = body.toString('utf8');
+  if (body && typeof body === 'object' && !Array.isArray(body)) return body;
   if (typeof body === 'string' && body.trim()) {
     try {
       const parsed = JSON.parse(body);
@@ -202,6 +203,12 @@ function parseBody(req) {
     }
   }
   return {};
+}
+
+function isOneClick(req, body) {
+  if (body && body['List-Unsubscribe'] === 'One-Click') return true;
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : req.body;
+  return typeof raw === 'string' && /(?:^|&)List-Unsubscribe=One-Click(?:&|$)/.test(raw);
 }
 
 function safeEqual(a, b) {
@@ -352,6 +359,7 @@ module.exports = {
   hashSecretReady,
   publicOrigin,
   parseBody,
+  isOneClick,
   safeEqual,
   csv,
   hintEmail,

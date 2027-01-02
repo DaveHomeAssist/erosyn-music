@@ -284,6 +284,83 @@ test('a rejected or thrown confirmation send stores nothing and can be retried a
   assert.equal(mails().filter((call) => call.payload.to[0] === 'throw@example.test').length, 2);
 });
 
+test('RFC 8058 one-click succeeds only after a durable unsubscribe, and never redirects', async () => {
+  reset();
+  await join('rfc@example.test');
+  const token = rec('rfc@example.test').unsubToken;
+
+  const unknown = await invoke(unsubscribe, 'List-Unsubscribe=One-Click', 'POST', 'mail-provider', { query: { t: 'a'.repeat(64) }, origin: '' });
+  assert.equal(unknown.statusCode, 404);
+  assert.equal(unknown.headers.location, undefined);
+  assert.equal(rec('rfc@example.test').status, 'confirmed');
+
+  const invalid = await invoke(unsubscribe, 'List-Unsubscribe=One-Click', 'POST', 'mail-provider', { query: { t: 'nope' }, origin: '' });
+  assert.equal(invalid.statusCode, 400);
+  assert.equal(invalid.headers.location, undefined);
+
+  const missing = await invoke(unsubscribe, undefined, 'POST', 'mail-provider', { query: { t: token }, origin: '' });
+  assert.equal(missing.statusCode, 400);
+  assert.equal(missing.body.ok, undefined);
+  assert.equal(rec('rfc@example.test').status, 'confirmed');
+
+  mock.redisError = true;
+  const storeFail = await invoke(unsubscribe, 'List-Unsubscribe=One-Click', 'POST', 'mail-provider', { query: { t: token }, origin: '' });
+  assert.equal(storeFail.statusCode, 503);
+  assert.equal(storeFail.body.ok, undefined);
+  assert.equal(storeFail.headers.location, undefined);
+  mock.redisError = false;
+  assert.equal(rec('rfc@example.test').status, 'confirmed');
+
+  mock.ackWithoutWrite = true;
+  const fakeAck = await invoke(unsubscribe, { 'List-Unsubscribe': 'One-Click' }, 'POST', 'mail-provider', { query: { t: token }, origin: '' });
+  assert.equal(fakeAck.statusCode, 503);
+  assert.equal(fakeAck.body.status, undefined);
+  mock.ackWithoutWrite = false;
+  assert.equal(rec('rfc@example.test').status, 'confirmed');
+
+  const done = await invoke(unsubscribe, Buffer.from('List-Unsubscribe=One-Click'), 'POST', 'mail-provider', { query: { t: token }, origin: '' });
+  assert.equal(done.statusCode, 200);
+  assert.equal(done.headers.location, undefined);
+  assert.equal(done.body.status, 'unsubscribed');
+  assert.equal(rec('rfc@example.test').status, 'unsubscribed');
+  assert.equal(rec('rfc@example.test').suppressed.all, true);
+});
+
+test('a used confirmation link reports the current subscription, never a false confirm', async () => {
+  reset();
+  await invoke(signup, form('used@example.test'));
+  const token = tokenFromMail();
+  assert.equal((await invoke(confirm, { token })).statusCode, 200);
+  const again = await invoke(confirm, { token });
+  assert.equal(again.statusCode, 200);
+  assert.equal(again.body.confirmed, true);
+  await invoke(unsubscribe, { t: rec('used@example.test').unsubToken, action: 'unsubscribe', topic: 'all' });
+  const replay = await invoke(confirm, { token });
+  assert.equal(replay.statusCode, 409);
+  assert.equal(replay.body.confirmed, false);
+  assert.match(replay.body.error, /already used/);
+  assert.match(replay.body.error, /not subscribed/);
+  assert.equal(replay.body.topics, undefined);
+  assert.equal(rec('used@example.test').status, 'unsubscribed');
+});
+
+test('a re-signup while confirmation is pending issues a fresh link', async () => {
+  reset();
+  assert.equal((await invoke(signup, form('pending@example.test', { topics: ['releases'] }))).statusCode, 200);
+  const first = tokenFromMail();
+  assert.equal((await invoke(signup, form('pending@example.test', { topics: ['shows'] }))).statusCode, 200);
+  const second = tokenFromMail();
+  assert.notEqual(first, second);
+  assert.equal(mails().length, 2);
+  const pendingKeys = [...mock.state.keys()].filter((key) => String(key).startsWith('erosyn:ml:confirm:') && !String(key).includes('confirm-used'));
+  assert.equal(pendingKeys.length, 2);
+  assert.equal((await invoke(confirm, { token: first })).statusCode, 200);
+  assert.deepEqual(rec('pending@example.test').topics, ['releases']);
+  assert.equal((await invoke(confirm, { token: second })).statusCode, 200);
+  assert.deepEqual(rec('pending@example.test').topics, ['releases', 'shows']);
+  assert.equal(rec('pending@example.test').history.length, 2);
+});
+
 test('signup refuses a foreign origin and still accepts a missing Origin', async () => {
   reset();
   assert.equal((await invoke(signup, form('z@example.test'), 'POST', 'ip', { origin: 'https://example.org' })).statusCode, 403);

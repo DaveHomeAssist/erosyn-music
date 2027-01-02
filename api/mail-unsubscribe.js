@@ -28,7 +28,12 @@ module.exports = async (req, res) => {
     const token = String(body.t || query.t || '');
     if (!ml.validSecret(token)) return res.status(400).json({ error: 'This unsubscribe link is not valid.' });
 
-    const oneClick = body['List-Unsubscribe'] === 'One-Click';
+    const oneClick = ml.isOneClick(req, body);
+    // A POST to the List-Unsubscribe URL is one-click only when the RFC 8058
+    // field is present. A missing body must not look like a successful status read.
+    if (!oneClick && query.t && !body.action) {
+      return res.status(400).json({ error: 'This unsubscribe request is incomplete.' });
+    }
     const action = oneClick ? 'unsubscribe' : String(body.action || 'status');
     const topic = oneClick ? 'all' : String(body.topic || 'all');
     if (!['status', 'unsubscribe'].includes(action)) return res.status(400).json({ error: 'Unknown action.' });
@@ -91,7 +96,20 @@ module.exports = async (req, res) => {
         code: 'store_unavailable',
       });
     }
-    return res.status(200).json(view(written));
+    const savedRaw = await ml.redis(['HGET', ml.SUBS, emailHash]);
+    const saved = savedRaw ? JSON.parse(savedRaw) : null;
+    const persisted = saved && (
+      topic === 'all' || oneClick
+        ? saved.status === 'unsubscribed' && saved.suppressed?.all
+        : (saved.suppressed?.topics || []).includes(topic)
+    );
+    if (!persisted) {
+      return res.status(503).json({
+        error: 'Unsubscribe is unavailable. Email erosynmusic@gmail.com and we will remove you.',
+        code: 'store_unavailable',
+      });
+    }
+    return res.status(200).json(view(saved));
   } catch (error) {
     if (error.code === 'store_unconfigured') {
       return res.status(503).json({

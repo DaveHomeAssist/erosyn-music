@@ -59,6 +59,80 @@ try {
     assert.match(await page.locator('#status').innerText(), /full link|does not subscribe/i);
     await axe(page);
 
+    const token = 'ab'.repeat(32);
+    const leaks = [];
+    const views = [];
+    const vitals = [];
+    const capture = (request) => {
+      const url = request.url();
+      const referer = request.headers().referer || '';
+      const body = request.postData() || '';
+      const analytics = /\/_vercel\/insights|\/_vercel\/speed-insights|vitals\.vercel/.test(url);
+      if (referer.includes(token) || (analytics && `${url} ${body}`.includes(token))) {
+        leaks.push(`${url} ${referer} ${body}`);
+      }
+    };
+    page.on('request', capture);
+    await page.route('**/_vercel/insights/script.js', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: `(() => {
+        let beforeSend = null;
+        const queued = window.vaq || [];
+        window.va = function () { if (arguments[0] === 'beforeSend') beforeSend = arguments[1]; };
+        queued.forEach((args) => window.va.apply(null, args));
+        window.vaq = [];
+        let event = { type: 'pageview', url: location.href };
+        if (beforeSend) event = beforeSend(event);
+        if (!event) return;
+        fetch('/_vercel/insights/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ o: event.url, dp: new URL(event.url, location.origin).pathname, r: document.referrer }) });
+      })();`,
+    }));
+    await page.route('**/_vercel/speed-insights/script.js', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: `(() => {
+        let beforeSend = window.speedInsightsBeforeSend || null;
+        const queued = window.siq || [];
+        window.si = function () { if (arguments[0] === 'beforeSend') beforeSend = arguments[1]; };
+        queued.forEach((args) => window.si.apply(null, args));
+        window.siq = [];
+        let event = { url: location.href };
+        if (beforeSend) event = beforeSend(event);
+        if (!event) return;
+        fetch('/_vercel/speed-insights/vitals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: event.url }) });
+      })();`,
+    }));
+    await page.route('**/_vercel/insights/view', async (route) => {
+      views.push(JSON.parse(route.request().postData() || '{}'));
+      await route.fulfill({ status: 200, body: '{}' });
+    });
+    await page.route('**/_vercel/speed-insights/vitals', async (route) => {
+      vitals.push(JSON.parse(route.request().postData() || '{}'));
+      await route.fulfill({ status: 200, body: '{}' });
+    });
+    const waitForCount = async (list, count) => {
+      for (let i = 0; i < 40 && list.length < count; i += 1) await page.waitForTimeout(50);
+    };
+    await page.goto(`${origin}/`);
+    await page.goto(`${origin}/mail/confirm.html#${token}`);
+    await page.waitForFunction(() => location.hash === '' && location.search === '');
+    assert.equal(await page.locator('#confirm').isEnabled(), true);
+    await waitForCount(views, 1);
+    await waitForCount(vitals, 1);
+    await page.goto(`${origin}/mail/unsubscribe.html?t=${token}`);
+    await page.waitForFunction(() => location.hash === '' && location.search === '');
+    await waitForCount(views, 2);
+    await waitForCount(vitals, 2);
+    await page.goto(`${origin}/`);
+    await page.waitForTimeout(200);
+    page.off('request', capture);
+    assert.deepEqual(leaks, [], 'mail tokens must not appear in analytics requests or the Referer header');
+    assert.ok(views.some((item) => item.dp === '/mail/confirm.html' && !String(item.o).includes(token)), 'confirm page view still fires with a redacted path');
+    assert.ok(views.some((item) => item.dp === '/mail/unsubscribe.html' && !String(item.o).includes(token)), 'unsubscribe page view still fires with a redacted path');
+    assert.ok(vitals.some((item) => String(item.url).includes('/mail/confirm.html') && !String(item.url).includes(token)), 'confirm Speed Insights still fires with a redacted URL');
+    assert.ok(vitals.some((item) => String(item.url).includes('/mail/unsubscribe.html') && !String(item.url).includes(token)), 'unsubscribe Speed Insights still fires with a redacted URL');
+
     let posts = [];
     await page.route('**/api/mail-unsubscribe', async (route) => {
       posts.push(route.request().postDataJSON());

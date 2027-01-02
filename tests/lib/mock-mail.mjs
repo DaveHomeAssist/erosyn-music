@@ -10,10 +10,10 @@ process.env.RESEND_API_KEY = 'mock-only';
 process.env.EROSYN_MAIL_FROM = 'Erosyn <list@erosynmusic.test>';
 process.env.EROSYN_MAIL_PUBLIC_ORIGIN = 'https://erosynmusic.com';
 
-export const mock = { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null };
+export const mock = { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null, ackWithoutWrite: false };
 
 export function reset() {
-  Object.assign(mock, { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null });
+  Object.assign(mock, { state: new Map(), calls: [], failMail: false, throwMail: false, redisError: false, beforeWrite: null, ackWithoutWrite: false });
 }
 
 const response = (status, value) => ({
@@ -67,7 +67,7 @@ export async function mockFetch(url, options = {}) {
         const next = payload[6];
         const current = mock.state.get(hashKey)?.get?.(hashField) ?? '';
         if (current === expected) {
-          hashMap(hashKey).set(hashField, next);
+          if (!mock.ackWithoutWrite) hashMap(hashKey).set(hashField, next);
           result = 1;
         } else result = 0;
         break;

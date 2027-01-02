@@ -1,5 +1,5 @@
 (() => {
-  const token = location.hash.slice(1);
+  const token = window.erosynMailToken || location.hash.slice(1) || new URLSearchParams(location.search).get('t') || '';
   history.replaceState(null, '', location.pathname);
   const button = document.getElementById('confirm');
   const status = document.getElementById('status');
