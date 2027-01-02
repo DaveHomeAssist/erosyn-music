@@ -38,10 +38,6 @@ module.exports = async (req, res) => {
 
     const emailHash = await ml.redis(['GET', ml.unsubKey(token)]);
     if (!emailHash) {
-      const ipHash = ml.hashSecretReady() ? ml.hashIp(ml.clientIp(req)) : ml.sha256(ml.clientIp(req));
-      if (!(await ml.firstIn(`${ml.PREFIX}rl:unsub-fail:${ipHash}`, 2))) {
-        return res.status(429).json({ error: 'Please wait a moment and try again.' });
-      }
       return res.status(404).json({ error: 'This unsubscribe link is not recognized. Email erosynmusic@gmail.com and we will remove you.' });
     }
 

@@ -34,16 +34,7 @@ module.exports = async (req, res) => {
 
   try {
     const ipHash = ml.hashIp(ml.clientIp(req));
-    if (!(await ml.firstIn(`${ml.PREFIX}rl:signup:${ipHash}`, 60))) {
-      res.setHeader('Retry-After', '60');
-      return res.status(429).json({ error: 'Please wait a moment and try again.' });
-    }
-
     const emailHash = ml.emailKey(email);
-    if (!(await ml.firstIn(`${ml.PREFIX}cool:${emailHash}`, 3600))) {
-      return res.status(200).json({ ok: true, pending: true });
-    }
-
     const token = ml.newSecret();
     const requestedAt = new Date().toISOString();
     const pending = {
@@ -73,7 +64,7 @@ module.exports = async (req, res) => {
       text: `Confirm your Erosyn mailing list signup (${list}): ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`,
     });
     if (!emailed) {
-      await ml.redis(['DEL', ml.confirmKey(token), `${ml.PREFIX}cool:${emailHash}`]);
+      await ml.redis(['DEL', ml.confirmKey(token)]);
       return res.status(503).json({ error: 'Confirmation email could not be sent. Try again shortly.', code: 'mail_failed' });
     }
     return res.status(200).json({ ok: true, pending: true });

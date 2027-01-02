@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { mock, reset, invoke, mails, tokenFromMail, clearThrottles, storeKeys } from './lib/mock-mail.mjs';
+import { mock, reset, invoke, mails, tokenFromMail, storeKeys } from './lib/mock-mail.mjs';
 
 const require = createRequire(import.meta.url);
 const signup = require('../api/mail-signup.js');
@@ -28,7 +28,6 @@ function rec(addr) {
 }
 
 async function join(email, extra, ip = 'ip-a') {
-  clearThrottles();
   const started = await invoke(signup, form(email, extra), 'POST', ip);
   assert.equal(started.statusCode, 200);
   return invoke(confirm, { token: tokenFromMail() }, 'POST', ip);
@@ -67,6 +66,7 @@ test('signup stores provenance on the pending request only, with a hashed IP', a
   assert.equal(pending.consentTextSha256, ml.consentHash(ml.CURRENT_CONSENT));
   assert.ok(storeKeys().every((key) => key.startsWith('erosyn:ml:')));
   assert.ok(!storeKeys().some((key) => key.includes('test-ip') || key.includes('@') || key.startsWith('nn:')));
+  assert.ok(!storeKeys().some((key) => key.includes(':rl:') || key.includes(':cool:')));
 });
 
 test('confirm writes one record with consent provenance', async () => {
@@ -123,7 +123,6 @@ test('unsubscribe per topic, all, GET no-op, and RFC 8058 one-click', async () =
 test('stale confirm links requested before unsubscribe are refused', async () => {
   reset();
   await join('s@example.test', { topics: ['releases'] });
-  clearThrottles();
   await invoke(signup, form('s@example.test', { topics: ['releases', 'shows'] }), 'POST', 'ip-c');
   const stale = tokenFromMail();
   await new Promise((resolve) => setTimeout(resolve, 5));
@@ -134,7 +133,6 @@ test('stale confirm links requested before unsubscribe are refused', async () =>
   assert.equal(rec('s@example.test').status, 'unsubscribed');
   assert.equal((await invoke(confirm, { token: stale }, 'POST', 'ip-e')).statusCode, 410);
   await new Promise((resolve) => setTimeout(resolve, 5));
-  clearThrottles();
   const back = await join('s@example.test', { topics: ['shows'] }, 'ip-f');
   assert.equal(back.statusCode, 200);
   assert.deepEqual(ml.sendableTopics(rec('s@example.test')), ['shows']);
@@ -145,8 +143,7 @@ test('staff export requires the admin token and is never a static file', async (
   await join('x@example.test');
   assert.equal((await invoke(subscribers, undefined, 'GET', 'ip-1')).statusCode, 401);
   assert.equal((await invoke(subscribers, undefined, 'GET', 'ip-2', { headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
-  const burst = await invoke(subscribers, undefined, 'GET', 'ip-2', { headers: { authorization: 'Bearer wrong' } });
-  assert.equal(burst.statusCode, 429);
+  assert.equal((await invoke(subscribers, undefined, 'GET', 'ip-2', { headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
   const json = await invoke(subscribers, undefined, 'GET', 'staff', { headers: ADMIN });
   assert.equal(json.statusCode, 200);
   assert.equal(json.headers['cache-control'], 'no-store');
@@ -185,6 +182,14 @@ test('missing mail or store config fails closed and stores nothing', async () =>
   } finally {
     process.env.EROSYN_MAIL_REDIS_URL = url;
   }
+});
+
+test('repeat signup from the same IP or address is not rate-limited', async () => {
+  reset();
+  assert.equal((await invoke(signup, form('again@example.test'), 'POST', 'same-ip')).statusCode, 200);
+  assert.equal((await invoke(signup, form('again@example.test'), 'POST', 'same-ip')).statusCode, 200);
+  assert.equal(mails().length, 2);
+  assert.ok(!storeKeys().some((key) => key.includes(':rl:') || key.includes(':cool:')));
 });
 
 test('signup refuses a foreign origin and honeypot does not store', async () => {

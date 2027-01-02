@@ -32,10 +32,8 @@ Use an Upstash Redis REST database (or copy a Vercel KV REST URL and token into 
 | `erosyn:ml:subs` | Hash of subscriber records, field = SHA-256 of the normalized address |
 | `erosyn:ml:confirm:<sha256(token)>` | Pending double opt-in, 24 hour TTL |
 | `erosyn:ml:unsub:<sha256(token)>` | Stable unsubscribe token lookup |
-| `erosyn:ml:rl:*` | Hashed-IP rate limits |
-| `erosyn:ml:cool:<emailHash>` | Per-address confirmation cooldown |
 
-Each confirmed record keeps status, topics, suppression, a stable unsubscribe token, and a consent history (version, text hash, time, page, form, UTM, hashed IP).
+Each confirmed record keeps status, topics, suppression, a stable unsubscribe token, and a consent history (version, text hash, time, page, form, UTM, hashed IP). The hashed IP is consent provenance only. It is not used as a rate-limit key.
 
 ## Mail
 

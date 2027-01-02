@@ -25,10 +25,6 @@ module.exports = async (req, res) => {
   try {
     const presented = bearer(req);
     if (!presented || !ml.safeEqual(presented, admin)) {
-      const ipHash = ml.hashSecretReady() ? ml.hashIp(ml.clientIp(req)) : ml.sha256(ml.clientIp(req));
-      if (!(await ml.firstIn(`${ml.PREFIX}rl:admin-fail:${ipHash}`, 5))) {
-        return res.status(429).json({ error: 'Please wait a moment and try again.' });
-      }
       return res.status(401).json({ error: 'Admin token required.' });
     }
 

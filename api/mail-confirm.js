@@ -16,11 +16,6 @@ module.exports = async (req, res) => {
   if (!ml.validSecret(token)) return res.status(400).json({ error: 'This confirmation link is not valid.' });
 
   try {
-    const ipHash = ml.hashSecretReady() ? ml.hashIp(ml.clientIp(req)) : ml.sha256(ml.clientIp(req));
-    if (!(await ml.firstIn(`${ml.PREFIX}rl:confirm:${ipHash}`, 2))) {
-      return res.status(429).json({ error: 'Please wait a moment and try again.' });
-    }
-
     const key = ml.confirmKey(token);
     const raw = await ml.redis(['GET', key]);
     if (!raw) return res.status(410).json({ error: 'This link has expired or was already used. Request a new one if needed.' });

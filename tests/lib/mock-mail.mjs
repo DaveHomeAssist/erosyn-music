@@ -109,12 +109,6 @@ export function tokenFromMail(index = -1) {
   return mail.payload.text.match(/confirm\.html#([a-f0-9]{64})/)[1];
 }
 
-export function clearThrottles() {
-  for (const key of [...mock.state.keys()]) {
-    if (String(key).startsWith('erosyn:ml:rl:') || String(key).startsWith('erosyn:ml:cool:')) mock.state.delete(key);
-  }
-}
-
 export function storeKeys() {
   return [...mock.state.keys()].map(String);
 }
