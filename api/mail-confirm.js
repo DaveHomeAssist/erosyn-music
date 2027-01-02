@@ -155,7 +155,7 @@ module.exports = async (req, res) => {
         topics: ml.sendableTopics(written),
         unsubscribeUrl: `${origin}/mail/unsubscribe.html#${written.unsubToken}`,
       };
-      await ml.redis(['SET', ml.usedConfirmKey(token), JSON.stringify({ emailHash: pending.emailHash })]);
+      await ml.redis(['SET', ml.usedConfirmKey(token), JSON.stringify({ emailHash: pending.emailHash, ...result })]);
       await ml.redis(['DEL', key]);
       return res.status(200).json(result);
     } finally {

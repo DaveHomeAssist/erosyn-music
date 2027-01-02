@@ -32,10 +32,14 @@ Use an Upstash Redis REST database (or copy a Vercel KV REST URL and token into 
 | --- | --- |
 | `erosyn:ml:subs` | Hash of subscriber records, field = SHA-256 of the normalized address |
 | `erosyn:ml:confirm:<sha256(token)>` | Pending double opt-in. No expiry unless `EROSYN_MAIL_CONFIRM_TTL_SEC` is set |
-| `erosyn:ml:confirm-used:<sha256(token)>` | Marks a confirm token as used and stores only the address hash. A later click re-reads the current record: still confirmed returns the current topics; unsubscribed returns an honest error, never a false confirm |
+| `erosyn:ml:confirm-used:<sha256(token)>` | Marks a confirm token as used. A later click re-reads the current record: still confirmed returns the current topics; unsubscribed returns an honest error, never a false confirm |
 | `erosyn:ml:unsub:<sha256(token)>` | Stable unsubscribe token lookup |
 
-Each confirmed record keeps status, topics, suppression, the raw unsubscribe token, and the full consent history (version, text hash, time, page, form, UTM, hashed IP). The raw unsubscribe token stays on the record so a later email can include a working unsubscribe link. Confirm tokens are stored only as SHA-256 keys. Nothing is trimmed. The hashed IP is consent provenance only. It is not used as a rate-limit key.
+Each confirmed record keeps status, topics, suppression, the raw unsubscribe token, and the full consent history (version, text hash, time, page, form, UTM, hashed IP). Nothing is trimmed. The hashed IP is consent provenance only. It is not used as a rate-limit key.
+
+## Unsubscribe token storage
+
+Confirm tokens are stored only as SHA-256 keys. The raw unsubscribe token stays on the subscriber record, and the used-confirm cache and staff export can include the matching unsubscribe URL. That lets a later email reuse the same working link. A store or export leak would expose that token. Dave has not chosen whether to keep this or mint a new token on each later send, so this pull request leaves the current behavior unchanged.
 
 A per-topic unsubscribe does not cancel a pending confirmation for a different topic. A pending confirmation is refused only when every topic it asked for was unsubscribed after that request.
 
