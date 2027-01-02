@@ -1,6 +1,6 @@
 (() => {
   const CONSENT_VERSION = 'erosyn-ml-2027-01-02';
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const EMAIL_RE = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
   const MAILTO = 'erosynmusic@gmail.com';
 
   function qp(name) {
@@ -40,7 +40,7 @@
       event.preventDefault();
       const boxes = selected();
       const labels = boxes.map((box) => box.parentElement.textContent.trim());
-      const address = (email.value || '').trim();
+      const address = (email.value || '').trim().toLowerCase();
 
       if (!boxes.length) {
         topicError.textContent = 'Pick at least one topic.';
@@ -99,7 +99,7 @@
           fallback.href = mailtoHref(address, labels);
         }
       } catch {
-        setStatus('Signup did not go through. Nothing was stored. Email erosynmusic@gmail.com if you want to join by hand.', 'error');
+        setStatus('Signup did not finish. If a confirmation email arrived, use that link. Otherwise try again, or email erosynmusic@gmail.com.', 'error');
         if (fallback) {
           fallback.hidden = false;
           fallback.href = mailtoHref(address, labels);

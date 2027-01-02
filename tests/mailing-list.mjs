@@ -344,6 +344,61 @@ test('a used confirmation link reports the current subscription, never a false c
   assert.equal(rec('used@example.test').status, 'unsubscribed');
 });
 
+function multipartOneClick(boundary = '----=_Part_Gmail_123') {
+  return [
+    `--${boundary}`,
+    'Content-Disposition: form-data; name="List-Unsubscribe"',
+    '',
+    'One-Click',
+    `--${boundary}--`,
+    '',
+  ].join('\r\n');
+}
+
+test('RFC 8058 multipart one-click unsubscribes only after a fresh store read', async () => {
+  reset();
+  await join('multi@example.test');
+  const token = rec('multi@example.test').unsubToken;
+  const body = multipartOneClick();
+  const done = await invoke(unsubscribe, body, 'POST', 'gmail', {
+    query: { t: token },
+    origin: '',
+    headers: { 'content-type': 'multipart/form-data; boundary=----=_Part_Gmail_123' },
+  });
+  assert.equal(done.statusCode, 200);
+  assert.equal(done.body.status, 'unsubscribed');
+  const saved = JSON.parse(mock.state.get(ml.SUBS).get(ml.emailKey('multi@example.test')));
+  assert.equal(saved.status, 'unsubscribed');
+  assert.equal(saved.suppressed.all, true);
+  assert.equal(saved.history.at(-1).via, 'one-click');
+});
+
+test('stopping Shows does not cancel a pending New releases confirmation', async () => {
+  reset();
+  await join('topics@example.test', { topics: ['releases', 'shows'] });
+  await invoke(signup, form('topics@example.test', { topics: ['releases'] }), 'POST', 'ip-pending');
+  const pending = tokenFromMail();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const stopped = await invoke(unsubscribe, { t: rec('topics@example.test').unsubToken, action: 'unsubscribe', topic: 'shows' });
+  assert.equal(stopped.statusCode, 200);
+  assert.deepEqual(rec('topics@example.test').topics, ['releases']);
+  const confirmed = await invoke(confirm, { token: pending }, 'POST', 'ip-confirm');
+  assert.equal(confirmed.statusCode, 200);
+  assert.equal(confirmed.body.confirmed, true);
+  assert.deepEqual(ml.sendableTopics(rec('topics@example.test')), ['releases']);
+  assert.equal(rec('topics@example.test').history.some((entry) => entry.action === 'unsubscribe'), true);
+});
+
+test('malformed addresses are refused and plus-addresses still sign up', async () => {
+  reset();
+  for (const email of ['user@domain..com', 'a..b@c.com', 'a@b.com.', 'user@-x.com', 'foo@bar', 'not-an-email']) {
+    assert.equal((await invoke(signup, form(email))).statusCode, 400, email);
+  }
+  assert.equal(mails().length, 0);
+  assert.equal((await invoke(signup, form('a+list@example.test'))).statusCode, 200);
+  assert.equal(mails().length, 1);
+});
+
 test('a re-signup while confirmation is pending issues a fresh link', async () => {
   reset();
   assert.equal((await invoke(signup, form('pending@example.test', { topics: ['releases'] }))).statusCode, 200);

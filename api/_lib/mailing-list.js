@@ -7,7 +7,7 @@ const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:c
 const PREFIX = 'erosyn:ml:';
 const SUBS = `${PREFIX}subs`;
 const CONFIRM_TTL_SEC = 86400;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_RE = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 
 const TOPICS = {
   releases: 'New releases',
@@ -190,11 +190,37 @@ function publicOrigin(req) {
   return 'https://erosynmusic.com';
 }
 
+function contentType(req) {
+  return String(req?.headers?.['content-type'] || req?.headers?.['Content-Type'] || '');
+}
+
+function parseMultipart(text, type) {
+  const match = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(type || '');
+  const boundary = match ? String(match[1] || match[2] || '').trim() : '';
+  if (!boundary || typeof text !== 'string') return null;
+  const fields = {};
+  for (const part of text.split(`--${boundary}`)) {
+    const name = /(?:^|\r?\n)content-disposition:[^\r\n]*\bname="([^"]+)"/i.exec(part);
+    if (!name) continue;
+    const split = part.split(/\r?\n\r?\n/);
+    if (split.length < 2) continue;
+    fields[name[1]] = split.slice(1).join('\n\n').replace(/\r?\n$/, '').replace(/--$/, '').trim();
+  }
+  return fields;
+}
+
 function parseBody(req) {
   let body = req.body;
   if (Buffer.isBuffer(body)) body = body.toString('utf8');
+  const type = contentType(req);
+  if (typeof body === 'string' && /multipart\/form-data/i.test(type)) {
+    return parseMultipart(body, type) || {};
+  }
   if (body && typeof body === 'object' && !Array.isArray(body)) return body;
   if (typeof body === 'string' && body.trim()) {
+    if (/multipart\/form-data/i.test(type) || /^--/.test(body.trim())) {
+      return parseMultipart(body, type) || {};
+    }
     try {
       const parsed = JSON.parse(body);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
@@ -208,7 +234,17 @@ function parseBody(req) {
 function isOneClick(req, body) {
   if (body && body['List-Unsubscribe'] === 'One-Click') return true;
   const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : req.body;
-  return typeof raw === 'string' && /(?:^|&)List-Unsubscribe=One-Click(?:&|$)/.test(raw);
+  if (typeof raw !== 'string') return false;
+  if (/(?:^|&)List-Unsubscribe=One-Click(?:&|$)/.test(raw)) return true;
+  return /name="List-Unsubscribe"[\s\S]*?\r?\n\r?\nOne-Click(?:\r?\n|$)/.test(raw);
+}
+
+async function readRawBody(req) {
+  if (req.body != null && req.body !== '') return req.body;
+  if (typeof req[Symbol.asyncIterator] !== 'function' && typeof req.on !== 'function') return req.body;
+  const chunks = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 function safeEqual(a, b) {
@@ -287,7 +323,16 @@ async function casHset(field, expected, next) {
 }
 
 function staleConfirm(record, pending) {
-  return Boolean(record?.unsubscribedAt && pending.requestedAt < record.unsubscribedAt);
+  if (!record || !pending?.requestedAt) return false;
+  const later = (record.history || []).filter((entry) => (
+    entry.action === 'unsubscribe' && entry.at && pending.requestedAt < entry.at
+  ));
+  if (later.length) {
+    const dropped = new Set(later.flatMap((entry) => entry.topics || []));
+    const topics = pending.topics || [];
+    return topics.length > 0 && topics.every((topic) => dropped.has(topic));
+  }
+  return Boolean(record.suppressed?.all && record.unsubscribedAt && pending.requestedAt < record.unsubscribedAt);
 }
 
 async function sendMail({ to, subject, html, text, idempotencyKey }) {
@@ -360,6 +405,7 @@ module.exports = {
   publicOrigin,
   parseBody,
   isOneClick,
+  readRawBody,
   safeEqual,
   csv,
   hintEmail,

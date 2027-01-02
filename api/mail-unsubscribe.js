@@ -24,6 +24,7 @@ module.exports = async (req, res) => {
   }
 
   try {
+    if (req.body == null || req.body === '') req.body = await ml.readRawBody(req);
     const body = ml.parseBody(req);
     const token = String(body.t || query.t || '');
     if (!ml.validSecret(token)) return res.status(400).json({ error: 'This unsubscribe link is not valid.' });
@@ -76,7 +77,7 @@ module.exports = async (req, res) => {
         record.suppressed.all = true;
         record.topics = [];
       }
-      record.unsubscribedAt = now;
+      if (record.status === 'unsubscribed') record.unsubscribedAt = now;
       record.rev = (Number(current.record.rev) || 0) + 1;
       ml.pushHistory(record, {
         action: 'unsubscribe',
