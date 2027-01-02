@@ -1,0 +1,197 @@
+// Erosyn mailing list API. Synthetic example.test data, mocked Redis and mail.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { mock, reset, invoke, mails, tokenFromMail, clearThrottles, storeKeys } from './lib/mock-mail.mjs';
+
+const require = createRequire(import.meta.url);
+const signup = require('../api/mail-signup.js');
+const confirm = require('../api/mail-confirm.js');
+const unsubscribe = require('../api/mail-unsubscribe.js');
+const subscribers = require('../api/mail-subscribers.js');
+const ml = require('../api/_lib/mailing-list.js');
+
+const ADMIN = { authorization: `Bearer ${process.env.EROSYN_MAIL_ADMIN_TOKEN}` };
+const form = (email, extra = {}) => ({
+  email,
+  topics: ['releases', 'shows'],
+  consentVersion: ml.CURRENT_CONSENT,
+  page: '/',
+  formId: 'home-mail-form',
+  utm: { source: 'ig', medium: 'story', campaign: 'scorcher' },
+  ...extra,
+});
+
+function rec(addr) {
+  return JSON.parse(mock.state.get(ml.SUBS).get(ml.emailKey(addr)));
+}
+
+async function join(email, extra, ip = 'ip-a') {
+  clearThrottles();
+  const started = await invoke(signup, form(email, extra), 'POST', ip);
+  assert.equal(started.statusCode, 200);
+  return invoke(confirm, { token: tokenFromMail() }, 'POST', ip);
+}
+
+test('forms show the stored consent text and topic labels', () => {
+  for (const file of ['index.html', 'links/index.html']) {
+    const html = readFileSync(file, 'utf8');
+    assert.match(html, /data-consent="erosyn-ml-2027-01-02"/);
+    assert.ok(html.includes(ml.CONSENT[ml.CURRENT_CONSENT]), `${file} consent text`);
+    assert.ok(html.includes('value="releases"') && html.includes('New releases'));
+    assert.ok(html.includes('value="shows"') && html.includes('Shows'));
+    assert.equal(/<input[^>]*name="topic"[^>]*checked/.test(html), false);
+  }
+});
+
+test('signup stores provenance on the pending request only, with a hashed IP', async () => {
+  reset();
+  assert.equal((await invoke(signup, form('a@example.test', { topics: [] }))).statusCode, 400);
+  assert.equal((await invoke(signup, form('a@example.test', { topics: ['sms'] }))).statusCode, 400);
+  assert.equal((await invoke(signup, form('a@example.test', { consentVersion: 'made-up' }))).statusCode, 400);
+  const ok = await invoke(signup, form('  A@Example.TEST '));
+  assert.equal(ok.statusCode, 200);
+  assert.equal(mock.state.has(ml.SUBS), false, 'nothing is subscribed before Confirm');
+  assert.equal(mails().length, 1);
+  assert.deepEqual(mails()[0].payload.to, ['a@example.test']);
+  const pending = JSON.parse([...mock.state].find(([key]) => String(key).startsWith('erosyn:ml:confirm:'))[1]);
+  assert.equal(pending.email, 'a@example.test');
+  assert.equal(pending.ipHash, ml.hashIp('test-ip'));
+  assert.notEqual(pending.ipHash, 'test-ip');
+  assert.deepEqual(pending.source, {
+    page: '/',
+    formId: 'home-mail-form',
+    utm: { source: 'ig', medium: 'story', campaign: 'scorcher' },
+  });
+  assert.equal(pending.consentTextSha256, ml.consentHash(ml.CURRENT_CONSENT));
+  assert.ok(storeKeys().every((key) => key.startsWith('erosyn:ml:')));
+  assert.ok(!storeKeys().some((key) => key.includes('test-ip') || key.includes('@') || key.startsWith('nn:')));
+});
+
+test('confirm writes one record with consent provenance', async () => {
+  reset();
+  const result = await join('b@example.test', { page: '/links/', formId: 'links-mail-form' });
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.body.topics, ['releases', 'shows']);
+  const record = rec('b@example.test');
+  assert.equal(record.status, 'confirmed');
+  assert.equal(record.email, 'b@example.test');
+  const history = record.history[0];
+  assert.equal(history.action, 'confirm');
+  assert.equal(history.consentVersion, ml.CURRENT_CONSENT);
+  assert.equal(history.source.page, '/links/');
+  assert.equal(history.ipHash, ml.hashIp('ip-a'));
+  assert.ok(mock.state.has(ml.unsubKey(record.unsubToken)));
+});
+
+test('normalized addresses dedupe and merge topics with history', async () => {
+  reset();
+  await join('  Dup@Example.TEST', { topics: ['releases'] });
+  const first = rec('dup@example.test');
+  await join('dup@example.test', { topics: ['shows'] }, 'ip-b');
+  const record = rec('dup@example.test');
+  assert.equal(mock.state.get(ml.SUBS).size, 1);
+  assert.deepEqual(record.topics, ['releases', 'shows']);
+  assert.equal(record.history.length, 2);
+  assert.equal(record.unsubToken, first.unsubToken);
+  assert.equal(record.createdAt, first.createdAt);
+});
+
+test('unsubscribe per topic, all, GET no-op, and RFC 8058 one-click', async () => {
+  reset();
+  await join('u@example.test');
+  const token = rec('u@example.test').unsubToken;
+  const get = await invoke(unsubscribe, undefined, 'GET', 'ip', { query: { t: token }, origin: '' });
+  assert.equal(get.statusCode, 303);
+  assert.match(get.headers.location, /\/mail\/unsubscribe\.html#[a-f0-9]{64}$/);
+  assert.equal(rec('u@example.test').status, 'confirmed');
+  const status = await invoke(unsubscribe, { t: token, action: 'status' });
+  assert.deepEqual(status.body.topics, ['releases', 'shows']);
+  const one = await invoke(unsubscribe, { t: token, action: 'unsubscribe', topic: 'shows' });
+  assert.deepEqual(one.body.topics, ['releases']);
+  assert.deepEqual(rec('u@example.test').suppressed.topics, ['shows']);
+  const all = await invoke(unsubscribe, 'List-Unsubscribe=One-Click', 'POST', 'mail-provider', { query: { t: token }, origin: '' });
+  assert.equal(all.statusCode, 200);
+  assert.equal(all.body.status, 'unsubscribed');
+  const record = rec('u@example.test');
+  assert.equal(record.suppressed.all, true);
+  assert.equal(record.history.at(-1).via, 'one-click');
+  assert.equal(mock.state.get(ml.SUBS).size, 1, 'suppression record is kept');
+});
+
+test('stale confirm links requested before unsubscribe are refused', async () => {
+  reset();
+  await join('s@example.test', { topics: ['releases'] });
+  clearThrottles();
+  await invoke(signup, form('s@example.test', { topics: ['releases', 'shows'] }), 'POST', 'ip-c');
+  const stale = tokenFromMail();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await invoke(unsubscribe, { t: rec('s@example.test').unsubToken, action: 'unsubscribe', topic: 'all' });
+  const refused = await invoke(confirm, { token: stale }, 'POST', 'ip-d');
+  assert.equal(refused.statusCode, 409);
+  assert.equal(refused.body.suppressed, true);
+  assert.equal(rec('s@example.test').status, 'unsubscribed');
+  assert.equal((await invoke(confirm, { token: stale }, 'POST', 'ip-e')).statusCode, 410);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  clearThrottles();
+  const back = await join('s@example.test', { topics: ['shows'] }, 'ip-f');
+  assert.equal(back.statusCode, 200);
+  assert.deepEqual(ml.sendableTopics(rec('s@example.test')), ['shows']);
+});
+
+test('staff export requires the admin token and is never a static file', async () => {
+  reset();
+  await join('x@example.test');
+  assert.equal((await invoke(subscribers, undefined, 'GET', 'ip-1')).statusCode, 401);
+  assert.equal((await invoke(subscribers, undefined, 'GET', 'ip-2', { headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
+  const burst = await invoke(subscribers, undefined, 'GET', 'ip-2', { headers: { authorization: 'Bearer wrong' } });
+  assert.equal(burst.statusCode, 429);
+  const json = await invoke(subscribers, undefined, 'GET', 'staff', { headers: ADMIN });
+  assert.equal(json.statusCode, 200);
+  assert.equal(json.headers['cache-control'], 'no-store');
+  assert.equal(json.body.subscribers[0].email, 'x@example.test');
+  assert.ok(json.body.subscribers[0].ipHash);
+  const csv = await invoke(subscribers, undefined, 'GET', 'staff', { headers: ADMIN, query: { format: 'csv' } });
+  assert.equal(csv.statusCode, 200);
+  assert.match(String(csv.body).split('\n')[0], /^email,status,sendable/);
+  assert.equal(existsSync('subscribers.csv'), false);
+  assert.equal(readdirSync('.').some((name) => /subscriber.*\.(csv|json)$/i.test(name)), false);
+});
+
+test('missing mail or store config fails closed and stores nothing', async () => {
+  reset();
+  const mail = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  try {
+    const res = await invoke(signup, form('nokey@example.test'));
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.code, 'mail_unconfigured');
+    assert.equal(mock.state.size, 0);
+    assert.equal(mails().length, 0);
+  } finally {
+    process.env.RESEND_API_KEY = mail;
+  }
+
+  reset();
+  const url = process.env.EROSYN_MAIL_REDIS_URL;
+  delete process.env.EROSYN_MAIL_REDIS_URL;
+  try {
+    const res = await invoke(signup, form('nostore@example.test'));
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.code, 'store_unconfigured');
+    assert.equal(mock.state.size, 0);
+    assert.equal(mails().length, 0);
+  } finally {
+    process.env.EROSYN_MAIL_REDIS_URL = url;
+  }
+});
+
+test('signup refuses a foreign origin and honeypot does not store', async () => {
+  reset();
+  assert.equal((await invoke(signup, form('z@example.test'), 'POST', 'ip', { origin: 'https://example.org' })).statusCode, 403);
+  const honey = await invoke(signup, form('bot@example.test', { website: 'http://spam.test' }));
+  assert.equal(honey.statusCode, 200);
+  assert.equal(mails().length, 0);
+  assert.equal(mock.state.has(ml.SUBS), false);
+});

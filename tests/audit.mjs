@@ -26,6 +26,8 @@ const pages = [
   'press/index.html',
   '404.html',
   'stage/index.html',
+  'mail/confirm.html',
+  'mail/unsubscribe.html',
 ];
 const hashes = [];
 for (const name of pages) {
@@ -144,7 +146,7 @@ for (const name of ['index.html', 'music/index.html']) {
 assert.ok((await readFile('erosyn/web/releases/a-fairly-odd-vip.jpg').catch(() => null)), 'A Fairly Odd VIP cover is missing (run tools/fill-fairly-odd-vip.py)');
 // Palette v02 is live. Every palette page carries the same v02 block, only the reds differ from v01,
 // text pairs keep AA contrast, and no page hardcodes a red outside the token blocks.
-const palettePages = ['index.html', 'drum-machine.html', 'stage/index.html', 'links/index.html', 'stickers/index.html', 'erosyn/brand.html'];
+const palettePages = ['index.html', 'drum-machine.html', 'stage/index.html', 'links/index.html', 'stickers/index.html', 'erosyn/brand.html', 'mail/confirm.html', 'mail/unsubscribe.html'];
 const brandNames = ['--void-black', '--signal-red', '--bloodline-red', '--bone-white', '--static-gray', '--warning-amber'];
 const tokens = (body) => Object.fromEntries([...body.matchAll(/(--[a-z-]+):\s*(#[0-9a-f]{6}|\d+, \d+, \d+);/gi)].map((m) => [m[1], m[2].toLowerCase()]));
 const triplet = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
@@ -183,6 +185,11 @@ for (const file of ['js/vendor/gsap/gsap.min.js', 'js/vendor/gsap/CustomEase.min
   assert.match(await readFile(file, 'utf8'), /3\.15\.1/);
 }
 assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/stage/'), false, 'stage loop stays out of the sitemap');
+assert.equal((await readFile('sitemap.xml', 'utf8')).includes('/mail/'), false, 'confirm and unsubscribe stay out of the sitemap');
+assert.match(await readFile('mail/confirm.html', 'utf8'), /name="robots" content="noindex, nofollow"/);
+assert.match(await readFile('mail/unsubscribe.html', 'utf8'), /name="robots" content="noindex, nofollow"/);
+const mailHeader = config.headers.find((entry) => entry.source === '/mail/(.*)');
+assert.equal(mailHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
 const stageHeader = config.headers.find((entry) => entry.source === '/stage/(.*)');
 assert.equal(stageHeader?.headers.find((h) => h.key === 'X-Robots-Tag')?.value, 'noindex, nofollow');
 for (const name of live) assert.equal((await readFile(name, 'utf8')).includes('/stage/'), false, `${name} must not link the stage loop`);
@@ -273,4 +280,4 @@ try {
   await new Promise((resolveClose) => stickerServer.close(resolveClose));
 }
 
-console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 live on 6 pages, stage loop unlisted, release slots filled, 12 stickers and downloads resolve');
+console.log('PASS audit: hashes, cache, analytics, structured data, copy, icons, 404, palette v02 live on 8 pages, stage loop unlisted, mailing list pages unlisted, release slots filled, 12 stickers and downloads resolve');
